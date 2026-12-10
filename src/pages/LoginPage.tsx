@@ -2,7 +2,6 @@ import React, { useState } from 'react'
 import { Eye, EyeOff, AlertCircle } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import rriLogo from '../assets/rri-logo.svg'
-import loginHero from '../assets/login-hero.png'
 
 export const LoginPage: React.FC = () => {
   const { login } = useApp()
@@ -26,10 +25,6 @@ export const LoginPage: React.FC = () => {
   return (
     <div className="min-h-screen w-full flex flex-col md:flex-row bg-slate-50 font-sans">
       <div className="relative w-full md:w-1/2 min-h-[260px] md:min-h-screen bg-[#1866EF] text-white p-8 sm:p-12 md:p-16 flex flex-col justify-end overflow-hidden">
-        <div
-          className="absolute inset-0 bg-cover bg-center mix-blend-overlay opacity-30 pointer-events-none"
-          style={{ backgroundImage: `url(${loginHero})` }}
-        />
         <div className="relative z-10 space-y-4 max-w-lg mb-4 sm:mb-8">
           <h1 className="font-['Oxanium'] font-bold text-3xl sm:text-4xl md:text-[38px] text-white tracking-tight leading-tight">
             Monitoring Studio
