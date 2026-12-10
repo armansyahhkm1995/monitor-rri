@@ -10,7 +10,8 @@ import type {
 } from '../types'
 import { DEFAULT_THRESHOLDS, INITIAL_AUDIT, INITIAL_STUDIOS, INITIAL_USERS } from '../data/mockData'
 import { stepStudio, type Runtime } from '../sim/engine'
-import { acknowledge, syncAlerts } from '../lib/alerts'
+import { acknowledge, syncAlerts, closeAlertsFor } from '../lib/alerts'
+import { sanitizeList, sanitizeThresholds } from '../lib/validate'
 import { listenBlockReason, nextListening, nextListeningOnNavigate } from '../lib/listen'
 import { canRemoveUser } from '../lib/users'
 import type { Thresholds } from '../lib/status'
@@ -24,6 +25,11 @@ const LS = {
   alerts: 'monitor.alerts',
   events: 'monitor.events',
 }
+
+const isObj = (x: unknown): x is never => typeof x === 'object' && x !== null
+const isUser = (x: unknown): x is AppUser => isObj(x) && typeof (x as AppUser).id === 'string' && typeof (x as AppUser).name === 'string'
+const isStudio = (x: unknown): x is Studio =>
+  isObj(x) && typeof (x as Studio).id === 'string' && typeof (x as Studio).name === 'string' && Array.isArray((x as Studio).channels)
 
 function load<T>(key: string, fallback: T): T {
   try {
@@ -116,12 +122,12 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
 
   const [authUserId, setAuthUserId] = useState<string | null>(() => load<string | null>(LS.auth, null))
-  const [users, setUsers] = useState<AppUser[]>(() => load(LS.users, INITIAL_USERS))
-  const [studios, setStudios] = useState<Studio[]>(() => load(LS.studios, INITIAL_STUDIOS))
-  const [thresholds, setThresholdsState] = useState<Thresholds>(() => load(LS.thresholds, DEFAULT_THRESHOLDS))
-  const [auditLog, setAuditLog] = useState<AuditLogItem[]>(() => load(LS.audit, INITIAL_AUDIT))
-  const [alerts, setAlerts] = useState<Alert[]>(() => load(LS.alerts, []))
-  const [events, setEvents] = useState<StatusEvent[]>(() => load(LS.events, []))
+  const [users, setUsers] = useState<AppUser[]>(() => sanitizeList(load<unknown>(LS.users, null), isUser, INITIAL_USERS))
+  const [studios, setStudios] = useState<Studio[]>(() => sanitizeList(load<unknown>(LS.studios, null), isStudio, INITIAL_STUDIOS))
+  const [thresholds, setThresholdsState] = useState<Thresholds>(() => sanitizeThresholds(load<unknown>(LS.thresholds, null), DEFAULT_THRESHOLDS))
+  const [auditLog, setAuditLog] = useState<AuditLogItem[]>(() => sanitizeList(load<unknown>(LS.audit, null), isObj, INITIAL_AUDIT))
+  const [alerts, setAlerts] = useState<Alert[]>(() => sanitizeList(load<unknown>(LS.alerts, null), isObj, []))
+  const [events, setEvents] = useState<StatusEvent[]>(() => sanitizeList(load<unknown>(LS.events, null), isObj, []))
 
   const [scenarios, setScenarios] = useState<Record<string, Scenario>>({})
   const [serverUp, setServerUp] = useState(true)
@@ -311,7 +317,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     const name = studios.find((s) => s.id === id)?.name ?? id
     const now = Date.now()
     setStudios((s) => s.filter((x) => x.id !== id))
-    setAlerts((a) => a.map((x) => (x.studioId === id && !x.resolvedAt ? { ...x, resolvedAt: now } : x)))
+    setAlerts((a) => closeAlertsFor(a, id, now))
     setListening((cur) => (cur === id ? null : cur))
     logActivity('Studio', `Menghapus studio ${name}`)
   }
@@ -319,7 +325,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const setStudioEnabled = (id: string, enabled: boolean) => {
     const name = studios.find((s) => s.id === id)?.name ?? id
     setStudios((s) => s.map((x) => (x.id === id ? { ...x, enabled } : x)))
-    if (!enabled) setListening((cur) => (cur === id ? null : cur))
+    if (!enabled) {
+      setAlerts((a) => closeAlertsFor(a, id, Date.now()))
+      setListening((cur) => (cur === id ? null : cur))
+    }
     logActivity('Studio', `${enabled ? 'Mengaktifkan' : 'Menonaktifkan'} studio ${name}`)
   }
 

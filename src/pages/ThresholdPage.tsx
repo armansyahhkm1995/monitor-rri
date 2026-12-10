@@ -3,6 +3,7 @@ import { Button } from '../components/ui/button'
 import { Card } from '../components/ui/card'
 import { useApp } from '../context/AppContext'
 import { useToast } from '../context/ToastContext'
+import { parseThresholds } from '../lib/validate'
 import { DEFAULT_THRESHOLDS } from '../data/mockData'
 
 const field = 'w-28 px-3 py-2 text-sm border border-slate-300 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 tabular-nums'
@@ -19,14 +20,9 @@ export const ThresholdPage: React.FC = () => {
 
   const save = (e: React.FormEvent) => {
     e.preventDefault()
-    const db = Number(v.silenceDb)
-    const sec = Number(v.silenceSeconds)
-    const stale = Number(v.staleSeconds)
-    if ([db, sec, stale].some((n) => Number.isNaN(n))) return setErr('Semua nilai harus berupa angka.')
-    if (db > 0 || db < -90) return setErr('Batas hening harus antara -90 dan 0 dB.')
-    if (sec < 1 || sec > 600) return setErr('Durasi hening harus antara 1 dan 600 detik.')
-    if (stale < 1 || stale > 600) return setErr('Batas data usang harus antara 1 dan 600 detik.')
-    setThresholds({ silenceDb: db, silenceSeconds: sec, staleSeconds: stale })
+    const r = parseThresholds(v)
+    if (!r.ok) return setErr(r.error)
+    setThresholds(r.value)
     setErr('')
     showSuccess('Ambang disimpan', 'Perubahan berlaku langsung pada semua studio.')
   }

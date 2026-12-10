@@ -48,3 +48,7 @@ export function syncAlerts(
   }
   return next
 }
+
+export function closeAlertsFor(alerts: Alert[], studioId: string, now: number): Alert[] {
+  return alerts.map((x) => (x.studioId === studioId && !x.resolvedAt ? { ...x, resolvedAt: now } : x))
+}
