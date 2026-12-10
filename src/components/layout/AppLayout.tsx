@@ -11,6 +11,11 @@ import { WallPage } from '../../pages/WallPage'
 import { AlertsPage } from '../../pages/AlertsPage'
 import { HistoryPage } from '../../pages/HistoryPage'
 import { HealthPage } from '../../pages/HealthPage'
+import { UsersPage } from '../../pages/UsersPage'
+import { StudioSettingsPage } from '../../pages/StudioSettingsPage'
+import { ThresholdPage } from '../../pages/ThresholdPage'
+import { ConnectionPage } from '../../pages/ConnectionPage'
+import { SimulationPage } from '../../pages/SimulationPage'
 
 export const AppLayout: React.FC = () => {
   const { currentPage, isAuthenticated } = useApp()
@@ -30,6 +35,16 @@ export const AppLayout: React.FC = () => {
         return <HistoryPage />
       case 'kesehatan':
         return <HealthPage />
+      case 'pengguna':
+        return <UsersPage />
+      case 'studio_setting':
+        return <StudioSettingsPage />
+      case 'ambang':
+        return <ThresholdPage />
+      case 'koneksi':
+        return <ConnectionPage />
+      case 'simulasi':
+        return <SimulationPage />
       default:
         return <PlaceholderPage title={PAGE_NAMES[currentPage]} />
     }
