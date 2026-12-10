@@ -5,14 +5,22 @@ import { Header, PAGE_NAMES } from './Header'
 import { LoginPage } from '../../pages/LoginPage'
 import { SystemBanner } from '../common/SystemBanner'
 import { PlaceholderPage } from '../common/PlaceholderPage'
+import { DashboardPage } from '../../pages/DashboardPage'
+import { StudioDetailPage } from '../../pages/StudioDetailPage'
+import { WallPage } from '../../pages/WallPage'
 
 export const AppLayout: React.FC = () => {
   const { currentPage, isAuthenticated } = useApp()
 
   if (!isAuthenticated) return <LoginPage />
+  if (currentPage === 'wall') return <WallPage />
 
   const renderPage = () => {
     switch (currentPage) {
+      case 'dashboard':
+        return <DashboardPage />
+      case 'studio_detail':
+        return <StudioDetailPage />
       default:
         return <PlaceholderPage title={PAGE_NAMES[currentPage]} />
     }
