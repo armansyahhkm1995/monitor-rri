@@ -1,0 +1,264 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-mono: "Oxanium", monospace, ui-monospace;
+  --color-primary: #0066FF;
+  --color-primary-hover: #0052CC;
+  --color-primary-light: #EFF6FF;
+}
+
+:root {
+  --primary: #0066FF;
+  --primary-foreground: #FFFFFF;
+  --background: #F8FAFC;
+  --foreground: #0F172A;
+  --card: #FFFFFF;
+  --card-foreground: #0F172A;
+  --popover: #FFFFFF;
+  --popover-foreground: #0F172A;
+  --muted: #F1F5F9;
+  --muted-foreground: #64748B;
+  --accent: #F1F5F9;
+  --accent-foreground: #0F172A;
+  --destructive: #EF4444;
+  --destructive-foreground: #FFFFFF;
+  --border: #E2E8F0;
+  --input: #E2E8F0;
+  --ring: #0066FF;
+}
+
+body {
+  margin: 0;
+  background-color: #F8FAFC;
+  color: #0F172A;
+  font-family: var(--font-sans);
+}
+
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
+
+/* ---- Penyempurnaan ponsel ---- */
+@media (max-width: 639px) {
+  /* Font 16px mencegah iOS memperbesar layar otomatis saat kolom input difokuskan */
+  input:not([type='checkbox']):not([type='radio']):not([type='file']):not([type='range']),
+  select,
+  textarea {
+    font-size: 16px;
+  }
+}
+
+/* Sentuhan: hilangkan jeda tap dan kilatan abu-abu bawaan browser */
+button,
+a,
+[role='button'] {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Scroll samping di dalam tabel terasa halus dan tidak ikut menggulung halaman */
+.overflow-x-auto {
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior-x: contain;
+}
+
+/* ---- Konsistensi tombol & filter di ponsel: semua selebar wadahnya ---- */
+@media (max-width: 639px) {
+  /* Baris tombol aksi / footer modal: bertumpuk, tiap tombol penuh */
+  .m-actions {
+    flex-direction: column;
+    align-items: stretch;
+    justify-content: flex-start;
+    gap: 0.5rem;
+  }
+  .m-actions-rev {
+    flex-direction: column-reverse; /* tombol utama (terakhir di DOM) tampil paling atas */
+  }
+  .m-actions > button,
+  .m-actions > a {
+    width: 100%;
+    min-height: 2.75rem;
+    justify-content: center;
+  }
+}
+
+/* ---- Tabel menjadi kartu di ponsel (penanda diisi oleh useMobileTableCards) ---- */
+@media (max-width: 639px) {
+  .m-cards-wrap {
+    border: 0 !important;
+    border-radius: 0 !important;
+    overflow: visible !important;
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+  table.m-cards,
+  table.m-cards tbody {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+  }
+  table.m-cards thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+  }
+  table.m-cards tbody tr {
+    display: flex;
+    flex-direction: column;
+    background: #fff !important;
+    border: 1px solid #dbeafe !important;
+    border-radius: 0.75rem;
+    padding: 0.875rem;
+    margin-bottom: 0.75rem;
+  }
+  table.m-cards tbody tr:last-child {
+    margin-bottom: 0;
+  }
+  table.m-cards td {
+    display: flex;
+    align-items: flex-start;
+    gap: 0.75rem;
+    padding: 0.3rem 0 !important;
+    border: 0 !important;
+    text-align: left !important;
+    white-space: normal !important;
+    width: auto !important;
+    font-size: 0.75rem;
+    min-width: 0;
+  }
+  table.m-cards td::before {
+    content: attr(data-label);
+    flex: 0 0 36%;
+    max-width: 36%;
+    color: #64748b;
+    font-weight: 500;
+  }
+  /* Judul kartu: tampil paling atas, tanpa label */
+  table.m-cards td[data-role='title'] {
+    order: -1;
+    display: block;
+    font-size: 0.875rem;
+    font-weight: 600;
+    color: #0f172a;
+    padding: 0 0 0.625rem !important;
+    margin-bottom: 0.375rem;
+    border-bottom: 1px solid #f1f5f9 !important;
+  }
+  table.m-cards td[data-role='title']::before,
+  table.m-cards td[data-role='plain']::before,
+  table.m-cards td[data-role='actions']::before,
+  table.m-cards td[data-role='empty']::before {
+    display: none;
+  }
+  table.m-cards td[data-role='plain'] {
+    order: -2;
+  }
+  table.m-cards td[data-role='empty'] {
+    display: block;
+    text-align: center !important;
+    padding: 1rem 0 !important;
+  }
+  /* Sel aksi: di paling bawah, tombol selebar kartu */
+  table.m-cards td[data-role='actions'] {
+    order: 99;
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+    padding-top: 0.75rem !important;
+    border-top: 1px solid #f1f5f9 !important;
+  }
+  table.m-cards td[data-role='actions'] > div {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.5rem;
+  }
+  table.m-cards td[data-role='actions'] button,
+  table.m-cards td[data-role='actions'] a {
+    width: 100%;
+    min-height: 2.75rem;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.375rem;
+  }
+  table.m-cards td[data-role='actions'] button[data-icon-only]::after {
+    content: attr(title);
+    font-size: 0.75rem;
+    font-weight: 600;
+  }
+}
+
+@media (max-width: 639px) {
+  /* Tombol aksi tanpa bingkai bawaan diberi bingkai tipis seirama warna teksnya */
+  table.m-cards td[data-role='actions'] button:not([class*='border']),
+  table.m-cards td[data-role='actions'] a:not([class*='border']) {
+    border: 1px solid color-mix(in srgb, currentColor 28%, white);
+    border-radius: 0.5rem;
+  }
+}
+
+@media (max-width: 639px) {
+  /* Di kartu, teks tidak dipotong satu baris: tampilkan penuh */
+  table.m-cards .line-clamp-1,
+  table.m-cards .line-clamp-2,
+  table.m-cards .line-clamp-3,
+  table.m-cards .truncate {
+    display: block;
+    overflow: visible;
+    -webkit-line-clamp: unset;
+    line-clamp: unset;
+    white-space: normal;
+    text-overflow: clip;
+  }
+}
+
+@media (max-width: 639px) {
+  /* Kotak centang pada kartu: sejajar dengan judul, area sentuh besar */
+  table.m-cards tbody tr {
+    position: relative;
+  }
+  table.m-cards td[data-role='plain'] {
+    position: absolute;
+    top: 0.5rem;
+    left: 0.5rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    padding: 0 !important;
+    align-items: center;
+    justify-content: center;
+    z-index: 1;
+  }
+  table.m-cards td[data-role='plain'] input[type='checkbox'] {
+    width: 1.25rem;
+    height: 1.25rem;
+  }
+  table.m-cards tbody tr:has(td[data-role='plain']) td[data-role='title'] {
+    padding-left: 2.25rem !important;
+    min-height: 1.75rem;
+  }
+}
+
+/* Paginasi bottom bar di ponsel: naik di atas bilah aksi massal bila keduanya tampil */
+@media (max-width: 639px) {
+  body:has([data-bulk-bar]) [data-m-pagination='docked'] {
+    bottom: 5.6rem;
+  }
+}
