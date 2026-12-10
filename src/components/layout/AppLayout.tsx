@@ -10,6 +10,7 @@ import { StudioDetailPage } from '../../pages/StudioDetailPage'
 import { WallPage } from '../../pages/WallPage'
 import { AlertsPage } from '../../pages/AlertsPage'
 import { HistoryPage } from '../../pages/HistoryPage'
+import { HealthPage } from '../../pages/HealthPage'
 
 export const AppLayout: React.FC = () => {
   const { currentPage, isAuthenticated } = useApp()
@@ -27,6 +28,8 @@ export const AppLayout: React.FC = () => {
         return <AlertsPage />
       case 'riwayat':
         return <HistoryPage />
+      case 'kesehatan':
+        return <HealthPage />
       default:
         return <PlaceholderPage title={PAGE_NAMES[currentPage]} />
     }
