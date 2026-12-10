@@ -1,0 +1,33 @@
+import React from 'react'
+import { useApp } from '../../context/AppContext'
+import { Sidebar } from './Sidebar'
+import { Header, PAGE_NAMES } from './Header'
+import { LoginPage } from '../../pages/LoginPage'
+import { SystemBanner } from '../common/SystemBanner'
+import { PlaceholderPage } from '../common/PlaceholderPage'
+
+export const AppLayout: React.FC = () => {
+  const { currentPage, isAuthenticated } = useApp()
+
+  if (!isAuthenticated) return <LoginPage />
+
+  const renderPage = () => {
+    switch (currentPage) {
+      default:
+        return <PlaceholderPage title={PAGE_NAMES[currentPage]} />
+    }
+  }
+
+  return (
+    <div className="flex h-screen w-screen overflow-hidden bg-slate-50 text-slate-900 font-sans antialiased">
+      <Sidebar />
+      <div className="flex flex-1 flex-col overflow-hidden min-w-0">
+        <Header />
+        <SystemBanner />
+        <main className="flex-1 overflow-y-auto p-3.5 sm:p-6 lg:p-8">
+          <div className="max-w-6xl mx-auto w-full">{renderPage()}</div>
+        </main>
+      </div>
+    </div>
+  )
+}
