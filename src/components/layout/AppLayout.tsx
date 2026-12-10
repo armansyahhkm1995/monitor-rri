@@ -8,6 +8,8 @@ import { PlaceholderPage } from '../common/PlaceholderPage'
 import { DashboardPage } from '../../pages/DashboardPage'
 import { StudioDetailPage } from '../../pages/StudioDetailPage'
 import { WallPage } from '../../pages/WallPage'
+import { AlertsPage } from '../../pages/AlertsPage'
+import { HistoryPage } from '../../pages/HistoryPage'
 
 export const AppLayout: React.FC = () => {
   const { currentPage, isAuthenticated } = useApp()
@@ -21,6 +23,10 @@ export const AppLayout: React.FC = () => {
         return <DashboardPage />
       case 'studio_detail':
         return <StudioDetailPage />
+      case 'peringatan':
+        return <AlertsPage />
+      case 'riwayat':
+        return <HistoryPage />
       default:
         return <PlaceholderPage title={PAGE_NAMES[currentPage]} />
     }
