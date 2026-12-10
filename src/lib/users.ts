@@ -17,3 +17,14 @@ export function canRemoveUser(
   }
   return { ok: true }
 }
+
+export function findDuplicateUser<U extends { id: string; email: string; nip?: string }>(
+  users: U[],
+  email: string,
+  nip: string,
+  exceptId: string | undefined,
+): U | undefined {
+  const e = email.trim().toLowerCase()
+  const n = nip.trim()
+  return users.find((u) => u.id !== exceptId && ((e && u.email.trim().toLowerCase() === e) || (n && u.nip === n)))
+}

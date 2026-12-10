@@ -56,9 +56,13 @@ export const AppLayout: React.FC = () => {
       <div className="flex flex-1 flex-col overflow-hidden min-w-0">
         <Header />
         <SystemBanner />
-        <main className="flex-1 overflow-y-auto p-3.5 sm:p-6 lg:p-8">
-          <div className="max-w-6xl mx-auto w-full">{renderPage()}</div>
-        </main>
+        {currentPage === 'pengguna' || currentPage === 'ambang' ? (
+          <main className="flex-1 overflow-y-auto">{renderPage()}</main>
+        ) : (
+          <main className="flex-1 overflow-y-auto p-3.5 sm:p-6 lg:p-8">
+            <div className="max-w-6xl mx-auto w-full">{renderPage()}</div>
+          </main>
+        )}
       </div>
     </div>
   )

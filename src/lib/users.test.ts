@@ -31,3 +31,19 @@ describe('canRemoveUser', () => {
     expect(canRemoveUser([u('a'), u('b', 'nonaktif')], 'b', 'a').ok).toBe(true)
   })
 })
+
+import { findDuplicateUser } from './users'
+describe('findDuplicateUser', () => {
+  const us = [
+    { id: 'a', name: 'A', email: 'a@rri.co.id', nip: '123', role: 'admin' as const, status: 'aktif' as const },
+    { id: 'b', name: 'B', email: 'b@rri.co.id', role: 'admin' as const, status: 'aktif' as const },
+  ]
+  it('mendeteksi email (tanpa spasi/huruf besar) dan NIP ganda', () => {
+    expect(findDuplicateUser(us, ' A@RRI.co.id ', '', undefined)?.id).toBe('a')
+    expect(findDuplicateUser(us, '', '123', undefined)?.id).toBe('a')
+  })
+  it('mengabaikan pengguna yang sedang diedit dan nilai kosong', () => {
+    expect(findDuplicateUser(us, 'a@rri.co.id', '123', 'a')).toBeUndefined()
+    expect(findDuplicateUser(us, '', '', undefined)).toBeUndefined()
+  })
+})

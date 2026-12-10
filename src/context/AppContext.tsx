@@ -13,7 +13,7 @@ import { stepStudio, type Runtime } from '../sim/engine'
 import { acknowledge, syncAlerts, closeAlertsFor } from '../lib/alerts'
 import { sanitizeList, sanitizeThresholds } from '../lib/validate'
 import { listenBlockReason, nextListening, nextListeningOnNavigate } from '../lib/listen'
-import { canRemoveUser } from '../lib/users'
+import { canRemoveUser, findDuplicateUser } from '../lib/users'
 import type { Thresholds } from '../lib/status'
 
 const LS = {
@@ -98,6 +98,7 @@ interface AppContextType {
 
   users: AppUser[]
   addUser: (input: NewUserInput) => { ok: boolean; reason?: string }
+  updateUser: (id: string, input: { name: string; email: string; nip: string; password?: string }) => { ok: boolean; reason?: string }
   removeUser: (id: string) => { ok: boolean; reason?: string }
   toggleUserStatus: (id: string) => { ok: boolean; reason?: string }
 
@@ -263,12 +264,24 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     if (!input.name.trim() || (!input.email.trim() && !input.nip?.trim()))
       return { ok: false, reason: 'Nama dan salah satu dari email atau NIP wajib diisi.' }
     if (!input.password) return { ok: false, reason: 'Kata sandi wajib diisi.' }
-    const dup = users.find(
-      (u) => (input.email && u.email.toLowerCase() === input.email.toLowerCase()) || (input.nip && u.nip === input.nip),
-    )
-    if (dup) return { ok: false, reason: 'Email atau NIP sudah terdaftar.' }
+    if (findDuplicateUser(users, input.email, input.nip ?? '', undefined)) return { ok: false, reason: 'Email atau NIP sudah terdaftar.' }
     setUsers((u) => [...u, { id: genId('u'), name: input.name.trim(), email: input.email.trim(), nip: input.nip?.trim(), password: input.password, role: 'admin', status: 'aktif' }])
     logActivity('Pengguna', `Menambahkan pengguna ${input.name.trim()}`)
+    return { ok: true }
+  }
+
+  const updateUser = (id: string, input: { name: string; email: string; nip: string; password?: string }) => {
+    if (!input.name.trim() || (!input.email.trim() && !input.nip.trim()))
+      return { ok: false, reason: 'Nama dan salah satu dari email atau NIP wajib diisi.' }
+    if (findDuplicateUser(users, input.email, input.nip, id)) return { ok: false, reason: 'Email atau NIP sudah terdaftar.' }
+    setUsers((u) =>
+      u.map((x) =>
+        x.id === id
+          ? { ...x, name: input.name.trim(), email: input.email.trim(), nip: input.nip.trim() || undefined, password: input.password || x.password }
+          : x,
+      ),
+    )
+    logActivity('Pengguna', `Mengubah data pengguna ${input.name.trim()}`)
     return { ok: true }
   }
 
@@ -366,6 +379,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     stopListening,
     users,
     addUser,
+    updateUser,
     removeUser,
     toggleUserStatus,
     addStudio,
