@@ -31,7 +31,7 @@ npm test             # tes adapter data, pemutar data contoh, dan utilitas
 
 ## Halaman
 
-Dashboard, Mode Wall (layar penuh, Esc untuk keluar), Detail Ruangan, Kesehatan Perangkat, dan Pengaturan (Konfigurasi Ambang Batas suhu, NVRAM, SD card; tersimpan di browser).
+Dashboard, Mode Wall (layar penuh, Esc untuk keluar), Detail Ruangan, Kesehatan Perangkat. Peringatan MADI, suhu, NVRAM dan SD card tampil sebagai toast (batas tetap di kode: 60 °C dan 10%, perlu dikonfirmasi teknisi RRI).
 
 ## Aturan domain
 

@@ -1,28 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countByStatus, healthAlarms, parseHealth, parseLimits, parseStudios, portStatus, DEFAULT_HEALTH_LIMITS } from './lawo'
-
-describe('parseLimits', () => {
-  const ok = { tempC: '60', nvramMin: '10', sdMin: '10' }
-  it('menerima isian yang valid', () => {
-    expect(parseLimits(ok)).toEqual({ ok: true, value: { tempC: 60, nvramMin: 10, sdMin: 10 } })
-  })
-  it('menolak isian kosong, bukan menganggapnya 0', () => {
-    const r = parseLimits({ ...ok, tempC: '' })
-    expect(r.ok).toBe(false)
-  })
-  it('menolak teks yang bukan angka', () => {
-    expect(parseLimits({ ...ok, nvramMin: 'abc' }).ok).toBe(false)
-  })
-  it('menolak nilai di luar rentang dan menyebut nama parameternya', () => {
-    const r = parseLimits({ ...ok, sdMin: '150' })
-    expect(r.ok).toBe(false)
-    if (!r.ok) expect(r.error).toContain('SD card')
-  })
-  it('menolak suhu nol atau negatif', () => {
-    expect(parseLimits({ ...ok, tempC: '0' }).ok).toBe(false)
-    expect(parseLimits({ ...ok, tempC: '-5' }).ok).toBe(false)
-  })
-})
+import { countByStatus, healthAlarms, newAlarms, parseHealth, parseStudios, portStatus, DEFAULT_HEALTH_LIMITS } from './lawo'
 
 const studioJson = (studios: unknown[], extra: Record<string, unknown> = {}) => ({
   reason: '',
@@ -168,5 +145,32 @@ describe('healthAlarms', () => {
   it('login ditolak dijelaskan dengan jelas', () => {
     const h = parseHealth(dataJson({ state: { online: false, login: 'ditolak', stale: [], lastOk: null } }), DEFAULT_HEALTH_LIMITS)
     expect(healthAlarms(h, DEFAULT_HEALTH_LIMITS)[0].text).toMatch(/login/i)
+  })
+})
+
+describe('newAlarms', () => {
+  const alarmsOf = (nv: string) => {
+    const d = dataJson()
+    d.raw.system.IN.NV = nv
+    return healthAlarms(parseHealth(d, DEFAULT_HEALTH_LIMITS), DEFAULT_HEALTH_LIMITS)
+  }
+  it('semua alarm baru bila belum ada yang pernah muncul', () => {
+    const a = alarmsOf('Free NVRAM (9.0 %)')
+    expect(newAlarms(new Set(), a)).toHaveLength(a.length)
+  })
+  it('alarm yang sudah tampil tidak muncul lagi walau angkanya berubah', () => {
+    const first = alarmsOf('Free NVRAM (9.0 %)')
+    const seen = new Set(first.map((x) => x.key))
+    expect(newAlarms(seen, alarmsOf('Free NVRAM (8.5 %)'))).toEqual([])
+  })
+  it('port berbeda punya alarm berbeda', () => {
+    const keys = alarmsOf('Free NVRAM (50 %)').filter((x) => x.text.startsWith('MADI')).map((x) => x.key)
+    expect(new Set(keys).size).toBe(keys.length)
+  })
+  it('alarm muncul lagi bila sempat hilang lalu kambuh', () => {
+    const a = alarmsOf('Free NVRAM (9.0 %)')
+    const afterClear = new Set(alarmsOf('Free NVRAM (50 %)').map((x) => x.key))
+    const recurred = newAlarms(afterClear, a)
+    expect(recurred.some((x) => x.text.includes('NVRAM'))).toBe(true)
   })
 })

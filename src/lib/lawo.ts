@@ -76,28 +76,6 @@ export interface HealthLimits {
 }
 export const DEFAULT_HEALTH_LIMITS: HealthLimits = { tempC: 60, nvramMin: 10, sdMin: 10 }
 
-export type LimitKey = keyof HealthLimits
-export const LIMIT_RANGES: Record<LimitKey, { name: string; min: number; max: number }> = {
-  tempC: { name: 'Batas suhu MADI', min: 1, max: 120 },
-  nvramMin: { name: 'Minimum sisa NVRAM', min: 1, max: 100 },
-  sdMin: { name: 'Minimum sisa SD card', min: 1, max: 100 },
-}
-
-export type ParsedLimits = { ok: true; value: HealthLimits } | { ok: false; error: string }
-
-// Isian form berupa teks: kosong atau bukan angka harus ditolak, bukan diam-diam menjadi 0
-export function parseLimits(input: Record<LimitKey, string>): ParsedLimits {
-  const value = {} as HealthLimits
-  for (const key of Object.keys(LIMIT_RANGES) as LimitKey[]) {
-    const { name, min, max } = LIMIT_RANGES[key]
-    const text = input[key].trim()
-    const n = text === '' ? NaN : Number(text)
-    if (!Number.isFinite(n) || n < min || n > max) return { ok: false, error: `${name} harus berupa angka antara ${min} dan ${max}.` }
-    value[key] = n
-  }
-  return { ok: true, value }
-}
-
 export type PortKind = 'normal' | 'gangguan' | 'tidak_dipakai' | 'suhu_tinggi'
 export interface PortStatus {
   kind: PortKind
@@ -233,6 +211,8 @@ export function parseHealth(json: unknown, limits: HealthLimits): Health {
 }
 
 export interface HealthAlarm {
+  /** Tetap sama selama masalahnya sama, walau angkanya berubah; dipakai agar toast tidak berulang */
+  key: string
   level: 'kritis' | 'peringatan'
   text: string
 }
@@ -241,6 +221,7 @@ export function healthAlarms(h: Health, limits: HealthLimits): HealthAlarm[] {
   if (!h.online) {
     return [
       {
+        key: 'poco-offline',
         level: 'kritis',
         text: h.loginRejected
           ? 'Login ke PoCo ditolak. Periksa kata sandi dan level akses, lalu jalankan ulang aplikasi monitor.'
@@ -250,12 +231,17 @@ export function healthAlarms(h: Health, limits: HealthLimits): HealthAlarm[] {
   }
   const out: HealthAlarm[] = []
   if (h.nvramFreePct !== null && h.nvramFreePct <= limits.nvramMin)
-    out.push({ level: 'peringatan', text: `Sisa NVRAM tinggal ${h.nvramFreePct}% (minimum ${limits.nvramMin}%)` })
+    out.push({ key: 'nvram', level: 'peringatan', text: `Sisa NVRAM tinggal ${h.nvramFreePct}% (minimum ${limits.nvramMin}%)` })
   if (h.sdFreePct !== null && h.sdFreePct <= limits.sdMin)
-    out.push({ level: 'peringatan', text: `Sisa SD card tinggal ${h.sdFreePct}% (minimum ${limits.sdMin}%)` })
+    out.push({ key: 'sdcard', level: 'peringatan', text: `Sisa SD card tinggal ${h.sdFreePct}% (minimum ${limits.sdMin}%)` })
   for (const p of h.ports)
     if (p.status.kind === 'gangguan' || p.status.kind === 'suhu_tinggi')
-      out.push({ level: 'kritis', text: `MADI ${p.nr} (${p.location || '-'}): ${p.status.reason}` })
-  if (h.staleParts.length) out.push({ level: 'peringatan', text: `Sebagian data gagal diambil: ${h.staleParts.join(', ')}` })
+      out.push({ key: `madi-${p.nr}`, level: 'kritis', text: `MADI ${p.nr} (${p.location || '-'}): ${p.status.reason}` })
+  if (h.staleParts.length) out.push({ key: 'data-gagal', level: 'peringatan', text: `Sebagian data gagal diambil: ${h.staleParts.join(', ')}` })
   return out
+}
+
+/** Alarm yang belum ada di `active` (kumpulan kunci alarm pada pembaruan sebelumnya). */
+export function newAlarms(active: ReadonlySet<string>, alarms: HealthAlarm[]): HealthAlarm[] {
+  return alarms.filter((a) => !active.has(a.key))
 }

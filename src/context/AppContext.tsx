@@ -3,11 +3,11 @@ import type { AppPage } from '../types'
 import {
   DEFAULT_HEALTH_LIMITS,
   healthAlarms,
+  newAlarms,
   parseHealth,
   parseStudios,
   type Health,
   type HealthAlarm,
-  type HealthLimits,
   type Room,
   type StudioFeed,
 } from '../lib/lawo'
@@ -16,7 +16,6 @@ import rekaman from '../mock/rekaman.json'
 
 // Kosong = alamat yang sama dengan halaman ini (dilayani aplikasi PoCo Monitor).
 const API = (import.meta.env.VITE_API_BASE as string | undefined) ?? ''
-const LS_LIMITS = 'monitor.healthLimits'
 
 // Bawaan: mode demo, memutar ulang data contoh tanpa server (dev, build, dan hosting statis).
 // Data langsung dari API PoCo Monitor hanya dengan mode "live": `npm run dev:live` atau `npm run build:live`.
@@ -65,18 +64,10 @@ function usePolling(path: string, ms: number, onOk: (json: unknown) => void, onF
   }, [path, ms])
 }
 
-function loadLimits(): HealthLimits {
-  try {
-    const raw = JSON.parse(localStorage.getItem(LS_LIMITS) ?? 'null') as Partial<HealthLimits> | null
-    const ok = (v: unknown, d: number) => (typeof v === 'number' && Number.isFinite(v) && v > 0 ? v : d)
-    return {
-      tempC: ok(raw?.tempC, DEFAULT_HEALTH_LIMITS.tempC),
-      nvramMin: ok(raw?.nvramMin, DEFAULT_HEALTH_LIMITS.nvramMin),
-      sdMin: ok(raw?.sdMin, DEFAULT_HEALTH_LIMITS.sdMin),
-    }
-  } catch {
-    return DEFAULT_HEALTH_LIMITS
-  }
+export interface Toast {
+  id: number
+  level: 'kritis' | 'peringatan'
+  text: string
 }
 
 export interface AttentionItem {
@@ -103,8 +94,9 @@ interface AppContextType {
   health: Health | null
   alarms: HealthAlarm[]
   attention: AttentionItem[]
-  limits: HealthLimits
-  setLimits: (l: HealthLimits) => void
+  limits: typeof DEFAULT_HEALTH_LIMITS
+  toasts: Toast[]
+  dismissToast: (id: number) => void
 }
 
 const AppContext = createContext<AppContextType | undefined>(undefined)
@@ -118,7 +110,10 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [healthJson, setHealthJson] = useState<unknown>(null)
   const [appUp, setAppUp] = useState(true)
   const [lastUpdateMs, setLastUpdateMs] = useState<number | null>(null)
-  const [limits, setLimitsState] = useState<HealthLimits>(loadLimits)
+  const limits = DEFAULT_HEALTH_LIMITS
+  const [toasts, setToasts] = useState<Toast[]>([])
+  const activeKeys = useRef<ReadonlySet<string>>(new Set())
+  const nextToastId = useRef(1)
 
   usePolling(
     '/api/studio',
@@ -149,14 +144,17 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     return items
   }, [rooms, feed, alarms])
 
-  const setLimits = useCallback((l: HealthLimits) => {
-    setLimitsState(l)
-    try {
-      localStorage.setItem(LS_LIMITS, JSON.stringify(l))
-    } catch {
-      /* penyimpanan dinonaktifkan: pengaturan berlaku sampai halaman ditutup */
-    }
-  }, [])
+  // Toast hanya untuk alarm yang baru muncul; alarm yang masih berlangsung tidak diulang
+  useEffect(() => {
+    const fresh = newAlarms(activeKeys.current, alarms)
+    activeKeys.current = new Set(alarms.map((a) => a.key))
+    if (fresh.length === 0) return
+    const added = fresh.map((a) => ({ id: nextToastId.current++, level: a.level, text: a.text }))
+    setToasts((cur) => [...cur, ...added])
+    const timers = added.filter((t) => t.level === 'peringatan').map((t) => setTimeout(() => setToasts((cur) => cur.filter((x) => x.id !== t.id)), 12000))
+    return () => timers.forEach(clearTimeout)
+  }, [alarms])
+  const dismissToast = useCallback((id: number) => setToasts((cur) => cur.filter((t) => t.id !== id)), [])
 
   const setCurrentPage = useCallback((page: AppPage) => setPage(page), [])
   const openRoom = useCallback((id: string) => {
@@ -179,7 +177,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     alarms,
     attention,
     limits,
-    setLimits,
+    toasts,
+    dismissToast,
   }
 
   return <AppContext.Provider value={value}>{children}</AppContext.Provider>

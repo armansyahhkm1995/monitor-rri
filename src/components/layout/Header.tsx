@@ -9,7 +9,6 @@ const PAGE_NAMES: Record<AppPage, string> = {
   studio_detail: 'Detail Ruangan',
   wall: 'Mode Wall',
   kesehatan: 'Kesehatan Perangkat',
-  pengaturan: 'Pengaturan',
 }
 
 export const Header: React.FC = () => {

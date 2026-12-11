@@ -4,6 +4,7 @@ import { Button } from '../components/ui/button'
 import { StatusBadge, STATUS_META } from '../components/studio/StatusBadge'
 import { LevelMeter } from '../components/studio/LevelMeter'
 import { SystemBanner } from '../components/common/SystemBanner'
+import { Toaster } from '../components/common/Toaster'
 import { useApp } from '../context/AppContext'
 import { formatClock, formatDuration } from '../lib/utils'
 
@@ -27,6 +28,7 @@ export const WallPage: React.FC = () => {
   return (
     <div className="h-screen w-screen bg-slate-50 flex flex-col overflow-hidden">
       <SystemBanner />
+      <Toaster />
       <div className="px-6 py-3 bg-white border-b border-slate-200 flex items-center justify-between gap-4">
         <h1 className="text-lg font-bold text-[#1866EF]">Monitoring Studio RRI</h1>
         <div className="flex items-center gap-3">

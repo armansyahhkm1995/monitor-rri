@@ -73,7 +73,7 @@ const TempChart: React.FC<{ history: Health['history']; limit: number }> = ({ hi
 }
 
 export const HealthPage: React.FC = () => {
-  const { health, alarms, limits, setCurrentPage } = useApp()
+  const { health, alarms, limits } = useApp()
 
   if (health === null)
     return <Card className="p-10 text-center text-sm text-slate-500">Menunggu data perangkat dari PoCo Monitor…</Card>
@@ -180,13 +180,6 @@ export const HealthPage: React.FC = () => {
         </Card>
       </div>
 
-      <p className="text-xs text-slate-500">
-        Ambang peringatan (suhu, NVRAM, SD card) diatur di menu{' '}
-        <button onClick={() => setCurrentPage('pengaturan')} className="font-medium text-[#1866EF] hover:underline">
-          Pengaturan
-        </button>
-        .
-      </p>
     </div>
   )
 }

@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react'
-import { LayoutDashboard, MonitorPlay, Activity, SlidersHorizontal, ChevronRight, X } from 'lucide-react'
+import { LayoutDashboard, MonitorPlay, Activity, ChevronRight, X } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import type { AppPage } from '../../types'
 import rriLogo from '../../assets/rri-logo.svg'
@@ -12,7 +12,6 @@ const MONITORING: NavItem[] = [
   { id: 'kesehatan', label: 'Kesehatan Perangkat', icon: Activity },
 ]
 
-const ADMIN: NavItem[] = [{ id: 'pengaturan', label: 'Pengaturan', icon: SlidersHorizontal }]
 
 export const Sidebar: React.FC = () => {
   const { currentPage, setCurrentPage, isMobileNavOpen, setIsMobileNavOpen, alarms } = useApp()
@@ -84,7 +83,6 @@ export const Sidebar: React.FC = () => {
           )}
         </div>
         {renderGroup('MONITORING', MONITORING)}
-        {renderGroup('ADMIN', ADMIN)}
       </div>
 
       <div className="p-4 border-t border-slate-100 mt-auto text-[11px] leading-snug text-slate-400">
