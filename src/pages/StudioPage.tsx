@@ -82,7 +82,7 @@ export const StudioPage: React.FC = () => {
           <p className="mt-1 text-xs text-slate-500">Aplikasi PoCo Monitor belum mengirim daftar ruangan.</p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5">
           {sorted.map((r) => (
             <StudioTile key={r.id} room={r} stale={stale} reason={feed.reason} />
           ))}

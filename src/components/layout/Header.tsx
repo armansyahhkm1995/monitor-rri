@@ -30,7 +30,7 @@ export const Header: React.FC = () => {
           </div>
         </div>
       </div>
-      <nav aria-label="Menu utama" className="px-2 sm:px-5 flex gap-1 overflow-x-auto">
+      <nav aria-label="Menu utama" className="px-2 sm:px-5 flex justify-center gap-1 overflow-x-auto">
         {TABS.map((t) => {
           const active = currentPage === t.id
           return (
