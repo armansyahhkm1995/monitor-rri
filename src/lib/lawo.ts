@@ -89,6 +89,16 @@ export function countByView(rooms: ViewRoom[]): Record<RoomView, number> {
   return c
 }
 
+const URGENCY: Record<RoomView, number> = { perlu_perhatian: 0, tidak_terhubung: 1, aktif: 2, siaga: 3 }
+
+/** Studio yang paling butuh perhatian di atas. Urutan awal dipertahankan untuk status yang sama. */
+export function sortByUrgency(rooms: ViewRoom[]): ViewRoom[] {
+  return rooms
+    .map((r, i) => ({ r, i }))
+    .sort((a, b) => URGENCY[a.r.view] - URGENCY[b.r.view] || a.i - b.i)
+    .map((x) => x.r)
+}
+
 export function silenceAlarms(rooms: ViewRoom[]): HealthAlarm[] {
   return rooms
     .filter((r) => r.view === 'perlu_perhatian')

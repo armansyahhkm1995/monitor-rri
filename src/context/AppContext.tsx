@@ -73,20 +73,12 @@ export interface Toast {
   text: string
 }
 
-export interface AttentionItem {
-  id: string
-  level: 'kritis' | 'peringatan'
-  title: string
-  text: string
-}
-
 interface AppContextType {
   currentPage: AppPage
   setCurrentPage: (page: AppPage) => void
-  selectedRoomId: string | null
-  openRoom: (id: string) => void
-  isMobileNavOpen: boolean
-  setIsMobileNavOpen: (open: boolean) => void
+  /** Layar penuh untuk layar dinding: sembunyikan tab dan header */
+  wall: boolean
+  setWall: (on: boolean) => void
 
   /** null = belum ada respons pertama */
   feed: StudioFeed | null
@@ -96,7 +88,6 @@ interface AppContextType {
   lastUpdateMs: number | null
   health: Health | null
   alarms: HealthAlarm[]
-  attention: AttentionItem[]
   limits: typeof DEFAULT_HEALTH_LIMITS
   toasts: Toast[]
   dismissToast: (id: number) => void
@@ -105,9 +96,8 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined)
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [currentPage, setPage] = useState<AppPage>('dashboard')
-  const [selectedRoomId, setSelectedRoomId] = useState<string | null>(null)
-  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
+  const [currentPage, setPage] = useState<AppPage>('studio')
+  const [wall, setWall] = useState(false)
 
   const [feed, setFeed] = useState<StudioFeed | null>(null)
   const [healthJson, setHealthJson] = useState<unknown>(null)
@@ -142,29 +132,6 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const rooms = useMemo(() => withView(feed?.rooms ?? [], everActive, DEFAULT_SILENCE_SECONDS), [feed, everActive])
   const hening = useMemo(() => silenceAlarms(rooms), [rooms])
 
-  const attention = useMemo<AttentionItem[]>(() => {
-    const items: AttentionItem[] = rooms
-      .filter((r) => r.view === 'perlu_perhatian')
-      .map((r) => ({
-        id: `hening-${r.id}`,
-        level: 'kritis' as const,
-        title: r.name,
-        text: 'Tidak ada audio padahal sebelumnya aktif',
-      }))
-    rooms
-      .filter((r) => r.view === 'tidak_terhubung')
-      .forEach((r) =>
-        items.push({
-          id: `room-${r.id}`,
-          level: 'peringatan' as const,
-          title: r.name,
-          text: feed?.reason || 'Level tidak terbaca dari VisTool',
-        }),
-      )
-    alarms.forEach((a, i) => items.push({ id: `health-${i}`, level: a.level, title: 'Perangkat PoCo', text: a.text }))
-    return items
-  }, [rooms, feed, alarms])
-
   // Toast hanya untuk alarm yang baru muncul; alarm yang masih berlangsung tidak diulang
   useEffect(() => {
     const all = [...hening, ...alarms]
@@ -179,25 +146,18 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const dismissToast = useCallback((id: number) => setToasts((cur) => cur.filter((t) => t.id !== id)), [])
 
   const setCurrentPage = useCallback((page: AppPage) => setPage(page), [])
-  const openRoom = useCallback((id: string) => {
-    setSelectedRoomId(id)
-    setPage('studio_detail')
-  }, [])
 
   const value: AppContextType = {
     currentPage,
     setCurrentPage,
-    selectedRoomId,
-    openRoom,
-    isMobileNavOpen,
-    setIsMobileNavOpen,
+    wall,
+    setWall,
     feed,
     rooms,
     appUp,
     lastUpdateMs,
     health,
     alarms,
-    attention,
     limits,
     toasts,
     dismissToast,

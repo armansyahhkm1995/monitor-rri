@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countByView, healthAlarms, newAlarms, parseHealth, parseStudios, portStatus, silenceAlarms, withView, DEFAULT_HEALTH_LIMITS } from './lawo'
+import { countByView, healthAlarms, newAlarms, parseHealth, parseStudios, portStatus, silenceAlarms, sortByUrgency, withView, DEFAULT_HEALTH_LIMITS } from './lawo'
 
 const studioJson = (studios: unknown[], extra: Record<string, unknown> = {}) => ({
   reason: '',
@@ -94,6 +94,22 @@ describe('status empat tingkat (seperti build pertama)', () => {
     expect(a[0].level).toBe('kritis')
     expect(a[0].text).toContain('Pro 1')
     expect(silenceAlarms(withView([room('tidak_aktif', 45)], was, 10))[0].key).toBe('hening-pro-1')
+  })
+})
+
+describe('sortByUrgency', () => {
+  const r = (name: string, status: 'aktif' | 'tidak_aktif' | 'tidak_diketahui', elapsedS: number) => ({
+    id: name.toLowerCase().replace(' ', '-'), name, status, elapsedMs: elapsedS * 1000, left: null, right: null,
+  })
+  it('perlu perhatian di atas, lalu tidak terhubung, aktif, dan siaga', () => {
+    const v = withView([r('A', 'tidak_aktif', 999), r('B', 'aktif', 1), r('C', 'tidak_diketahui', 1), r('D', 'tidak_aktif', 60)], new Set(['d']), 10)
+    expect(sortByUrgency(v).map((x) => x.name)).toEqual(['D', 'C', 'B', 'A'])
+  })
+  it('urutan awal dipertahankan untuk status yang sama dan data asli tidak diubah', () => {
+    const v = withView([r('Pro 4', 'aktif', 1), r('Pro 1', 'aktif', 1), r('Pro 2', 'aktif', 1)], new Set(), 10)
+    const names = v.map((x) => x.name)
+    expect(sortByUrgency(v).map((x) => x.name)).toEqual(['Pro 4', 'Pro 1', 'Pro 2'])
+    expect(v.map((x) => x.name)).toEqual(names)
   })
 })
 

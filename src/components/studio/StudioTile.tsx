@@ -1,0 +1,47 @@
+import React from 'react'
+import { StatusBadge, STATUS_META } from './StatusBadge'
+import { LevelMeter } from './LevelMeter'
+import type { ViewRoom } from '../../lib/lawo'
+import { formatDuration } from '../../lib/utils'
+
+export const StudioTile: React.FC<{ room: ViewRoom; stale: boolean; reason: string }> = ({ room, stale, reason }) => {
+  const meta = STATUS_META[room.view]
+  const unknown = room.view === 'tidak_terhubung'
+  const alert = room.view === 'perlu_perhatian'
+  const ring = unknown ? 'ring-4 ring-amber-200' : alert ? 'ring-4 ring-rose-200' : ''
+
+  return (
+    <article
+      aria-label={`${room.name}, ${meta.label}`}
+      className={`rounded-2xl border-2 bg-white p-5 sm:p-6 flex flex-col justify-between gap-4 ${meta.border} ${ring}`}
+    >
+      <div className="flex items-start justify-between gap-3">
+        <h2 className="text-2xl sm:text-3xl font-bold text-slate-900 min-w-0 truncate">{room.name}</h2>
+        <div className="sm:scale-125 origin-top-right shrink-0">
+          <StatusBadge status={room.view} stale={stale} />
+        </div>
+      </div>
+
+      {unknown ? (
+        <div className="flex items-center justify-center h-24 rounded-lg border border-dashed border-amber-200 bg-amber-50/50 text-sm text-amber-700">
+          Level tidak terbaca dari VisTool
+        </div>
+      ) : (
+        <LevelMeter left={room.left} right={room.right} frozen={stale} size="lg" emptyLabel={alert ? 'Hening' : 'Tidak ada audio'} />
+      )}
+
+      <div className="text-base text-slate-600">
+        {unknown ? (
+          <>
+            Pembacaan tidak tersedia
+            {reason && <span className="block text-sm text-slate-500 mt-0.5">{reason}</span>}
+          </>
+        ) : (
+          <>
+            Selama <span className="font-bold text-slate-900 text-xl tabular-nums">{formatDuration(room.elapsedMs)}</span>
+          </>
+        )}
+      </div>
+    </article>
+  )
+}

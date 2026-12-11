@@ -1,1 +1,1 @@
-export type AppPage = 'dashboard' | 'studio_detail' | 'wall' | 'kesehatan'
+export type AppPage = 'studio' | 'kesehatan'
