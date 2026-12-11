@@ -18,9 +18,9 @@ import rekaman from '../mock/rekaman.json'
 const API = (import.meta.env.VITE_API_BASE as string | undefined) ?? ''
 const LS_LIMITS = 'monitor.healthLimits'
 
-// Mode demo memutar ulang rekaman data asli (sama dengan paket mock Aldi) tanpa server.
-// Bawaan: demo saat `npm run dev`, data langsung saat build. Ubah dengan VITE_DATA=live atau VITE_DATA=mock.
-export const IS_DEMO = ((import.meta.env.VITE_DATA as string | undefined) ?? (import.meta.env.DEV ? 'mock' : 'live')) === 'mock'
+// Bawaan: mode demo, memutar ulang data contoh tanpa server (dev, build, dan hosting statis).
+// Data langsung dari API PoCo Monitor hanya dengan mode "live": `npm run dev:live` atau `npm run build:live`.
+export const IS_DEMO = import.meta.env.MODE !== 'live'
 const BEGAN = Date.now()
 
 async function getJson(path: string): Promise<unknown> {
