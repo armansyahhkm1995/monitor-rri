@@ -2,89 +2,191 @@ import React from 'react'
 import { Card } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
 import { useApp } from '../context/AppContext'
-import { DANTE_DEVICES } from '../data/mockData'
-import { computeSourceHealth, type HealthLevel } from '../lib/health'
+import type { Health, PortKind } from '../lib/lawo'
+import { formatClock } from '../lib/utils'
 
-const LEVEL: Record<HealthLevel, { label: string; variant: 'success' | 'warning' | 'destructive' | 'outline' }> = {
-  ok: { label: 'Normal', variant: 'success' },
-  sebagian: { label: 'Sebagian terdampak', variant: 'warning' },
-  gagal: { label: 'Gagal', variant: 'destructive' },
-  tidak_diketahui: { label: 'Tidak diketahui', variant: 'outline' },
+const PORT_BADGE: Record<PortKind, { label: string; variant: 'success' | 'destructive' | 'outline' }> = {
+  normal: { label: 'Normal', variant: 'success' },
+  gangguan: { label: 'Gangguan', variant: 'destructive' },
+  suhu_tinggi: { label: 'Suhu tinggi', variant: 'destructive' },
+  tidak_dipakai: { label: 'Tidak dipakai', variant: 'outline' },
+}
+
+const COLORS = ['#0066FF', '#10B981', '#F59E0B', '#8B5CF6', '#EC4899', '#14B8A6']
+
+const Tile: React.FC<{ label: string; value: string; tone?: string; children?: React.ReactNode }> = ({ label, value, tone = 'text-slate-900', children }) => (
+  <Card className="p-4">
+    <div className="text-[11px] font-semibold uppercase tracking-wide text-slate-400">{label}</div>
+    <div className={`mt-2 text-2xl font-bold tabular-nums ${tone}`}>{value}</div>
+    {children}
+  </Card>
+)
+
+const FreeBar: React.FC<{ pct: number | null; min: number }> = ({ pct, min }) => (
+  <>
+    <div className="mt-2 h-1.5 rounded-full bg-slate-100 overflow-hidden">
+      <div className={`h-full rounded-full ${pct !== null && pct <= min ? 'bg-amber-400' : 'bg-emerald-500'}`} style={{ width: `${pct ?? 0}%` }} />
+    </div>
+    <div className="mt-1 text-[11px] text-slate-400">minimum {min}%</div>
+  </>
+)
+
+const TempChart: React.FC<{ history: Health['history']; limit: number }> = ({ history, limit }) => {
+  const keys = Array.from(new Set(history.flatMap((h) => Object.keys(h.temps))))
+  const all = history.flatMap((h) => Object.values(h.temps))
+  if (history.length < 2 || all.length === 0)
+    return <p className="text-xs text-slate-500">Belum cukup data. Riwayat suhu mulai terekam saat aplikasi PoCo Monitor berjalan.</p>
+
+  const W = 640, H = 180, L = 30, R = 8, T = 10, B = 20
+  const lo = Math.floor(Math.min(...all) - 3)
+  const hi = Math.ceil(Math.max(...all, limit) + 3)
+  const x = (i: number) => L + ((W - L - R) * i) / (history.length - 1)
+  const y = (v: number) => H - B - ((H - T - B) * (v - lo)) / (hi - lo)
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="Grafik suhu modul MADI">
+      {[0, 1, 2, 3, 4].map((i) => {
+        const v = lo + ((hi - lo) * i) / 4
+        return (
+          <g key={i}>
+            <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#E2E8F0" />
+            <text x={4} y={y(v) + 4} fontSize="10" fill="#94A3B8">{v.toFixed(0)}</text>
+          </g>
+        )
+      })}
+      <line x1={L} x2={W - R} y1={y(limit)} y2={y(limit)} stroke="#EF4444" strokeDasharray="5 5" />
+      {keys.map((k, j) => (
+        <polyline
+          key={k}
+          fill="none"
+          stroke={COLORS[j % COLORS.length]}
+          strokeWidth="2"
+          points={history.map((h, i) => (h.temps[k] === undefined ? '' : `${x(i)},${y(h.temps[k])}`)).filter(Boolean).join(' ')}
+        />
+      ))}
+      <text x={L} y={H - 4} fontSize="10" fill="#94A3B8">{formatClock(history[0].tMs)}</text>
+      <text x={W - R} y={H - 4} fontSize="10" fill="#94A3B8" textAnchor="end">{formatClock(history[history.length - 1].tMs)}</text>
+      {keys.map((k, j) => (
+        <text key={k} x={L + j * 70} y={9} fontSize="10" fill={COLORS[j % COLORS.length]}>● Port {k}</text>
+      ))}
+    </svg>
+  )
 }
 
 export const HealthPage: React.FC = () => {
-  const { studios, runtimes, serverUp, danteUp } = useApp()
-  const h = computeSourceHealth(studios, runtimes, serverUp)
-  const names = Object.fromEntries(studios.map((s) => [s.id, s.name]))
-  const sources = [
-    { name: 'Server Monitor', desc: 'Backend yang mengumpulkan data dan meneruskannya ke dashboard.', item: h.server },
-    { name: 'Ember+ (Power Core)', desc: 'Status channel dan fader dari mixer Lawo.', item: h.ember },
-    { name: 'Audio stream (AES67)', desc: 'Sumber level audio dan dengar langsung.', item: h.audio },
-  ]
+  const { health, alarms, limits, setCurrentPage } = useApp()
+
+  if (health === null)
+    return <Card className="p-10 text-center text-sm text-slate-500">Menunggu data perangkat dari PoCo Monitor…</Card>
+
+  const used = health.ports.filter((p) => p.configured)
+  const good = used.filter((p) => p.status.kind === 'normal')
+  const temps = health.ports.map((p) => p.tempC).filter((t): t is number => t !== null)
+  const maxT = temps.length ? Math.max(...temps) : null
+  const critical = alarms.some((a) => a.level === 'kritis')
+  const overall = !health.online ? { label: 'Terputus', variant: 'destructive' as const } : critical ? { label: 'Ada gangguan', variant: 'destructive' as const } : alarms.length ? { label: 'Perlu perhatian', variant: 'warning' as const } : { label: 'Normal', variant: 'success' as const }
+  const dash = (v: string) => v || '–'
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-xl sm:text-2xl font-bold text-[#1866EF] tracking-tight">Kesehatan Sistem</h1>
-        <p className="text-sm text-slate-500 mt-1">Kondisi sumber data yang dipakai dashboard ini.</p>
+      <div className="flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h1 className="text-xl sm:text-2xl font-bold text-[#1866EF] tracking-tight">Kesehatan Perangkat</h1>
+          <p className="text-sm text-slate-500 mt-1">{health.title || 'Lawo Power Core'}{health.lastOkMs ? ` · diperbarui ${formatClock(health.lastOkMs)} WIB` : ''}</p>
+        </div>
+        <Badge variant={overall.variant}>{overall.label}</Badge>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        {sources.map((s) => (
-          <Card key={s.name} className="p-5">
-            <div className="flex items-start justify-between gap-2">
-              <h2 className="text-sm font-bold text-slate-900">{s.name}</h2>
-              <Badge variant={LEVEL[s.item.level].variant}>{LEVEL[s.item.level].label}</Badge>
+      {alarms.length > 0 && (
+        <div className="space-y-2">
+          {alarms.map((a, i) => (
+            <div key={i} role="alert" className={`rounded-lg border-l-4 px-3 py-2 text-xs ${a.level === 'kritis' ? 'border-rose-500 bg-rose-50 text-rose-800' : 'border-amber-400 bg-amber-50 text-amber-800'}`}>
+              {a.text}
             </div>
-            <p className="text-xs text-slate-500 mt-2">{s.desc}</p>
-            {s.item.affected.length > 0 && (
-              <p className="text-xs text-amber-700 mt-2">Terdampak: {s.item.affected.map((id) => names[id] ?? id).join(', ')}</p>
-            )}
-          </Card>
-        ))}
+          ))}
+        </div>
+      )}
+
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <Tile label="Port MADI normal" value={used.length ? `${good.length} / ${used.length}` : '–'} tone={good.length < used.length ? 'text-rose-600' : 'text-slate-900'} />
+        <Tile label="Suhu MADI tertinggi" value={maxT === null ? '–' : `${maxT} °C`} tone={maxT !== null && maxT >= limits.tempC ? 'text-rose-600' : 'text-slate-900'}>
+          <div className="mt-1 text-[11px] text-slate-400">batas {limits.tempC} °C</div>
+        </Tile>
+        <Tile label="NVRAM kosong" value={health.nvramFreePct === null ? '–' : `${health.nvramFreePct}%`}>
+          <FreeBar pct={health.nvramFreePct} min={limits.nvramMin} />
+        </Tile>
+        <Tile label="SD card kosong" value={health.sdFreePct === null ? '–' : `${health.sdFreePct}%`}>
+          <FreeBar pct={health.sdFreePct} min={limits.sdMin} />
+        </Tile>
       </div>
 
       <Card className="p-5">
-        <div className="flex items-center justify-between gap-2 mb-1">
-          <h2 className="text-sm font-bold text-slate-900">Jaringan audio Dante</h2>
-          <Badge variant={danteUp ? 'success' : 'outline'}>{danteUp ? 'Terhubung' : 'Tidak tersedia'}</Badge>
-        </div>
-        <p className="text-xs text-slate-500 mb-4">
-          Informasi perangkat dari Dante Managed API (simulasi). Status ini tidak memengaruhi status studio pada dashboard.
-        </p>
-        {!danteUp ? (
-          <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-6 text-center text-xs text-slate-500">
-            Data Dante tidak tersedia. Dashboard studio tetap berjalan dari Ember+ dan audio stream.
-          </div>
-        ) : (
-          <div className="overflow-x-auto rounded-lg border border-slate-200">
-            <table className="w-full text-xs">
-              <thead className="bg-slate-50 text-slate-500">
-                <tr>
-                  <th className="text-left font-semibold px-4 py-2.5">Perangkat</th>
-                  <th className="text-left font-semibold px-4 py-2.5">Studio</th>
-                  <th className="text-left font-semibold px-4 py-2.5">Clocking</th>
-                  <th className="text-left font-semibold px-4 py-2.5">Koneksi</th>
-                  <th className="text-right font-semibold px-4 py-2.5">Latensi</th>
-                  <th className="text-left font-semibold px-4 py-2.5">Subscription</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-slate-100">
-                {DANTE_DEVICES.map((d) => (
-                  <tr key={d.id}>
-                    <td className="px-4 py-2.5 font-medium text-slate-800">{d.name}</td>
-                    <td className="px-4 py-2.5 text-slate-600">{d.studio}</td>
-                    <td className="px-4 py-2.5"><Badge variant="success">{d.clocking}</Badge></td>
-                    <td className="px-4 py-2.5"><Badge variant="success">{d.connectivity}</Badge></td>
-                    <td className="px-4 py-2.5 text-right tabular-nums text-slate-600">{d.latencyMs} ms</td>
-                    <td className="px-4 py-2.5"><Badge variant="success">{d.subscriptions}</Badge></td>
-                  </tr>
+        <h2 className="text-sm font-bold text-slate-900 mb-3">Port MADI</h2>
+        <div className="overflow-x-auto">
+          <table className="w-full text-xs">
+            <thead>
+              <tr className="text-left text-slate-400">
+                {['Port', 'Lokasi', 'Status', 'Terdeteksi', 'SFP', 'Sinyal', 'Suhu', 'Mode'].map((h) => (
+                  <th key={h} className="py-2 pr-4 font-medium whitespace-nowrap">{h}</th>
                 ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {health.ports.length === 0 && (
+                <tr><td colSpan={8} className="py-4 text-slate-500">Belum ada data port.</td></tr>
+              )}
+              {health.ports.map((p) => {
+                const b = PORT_BADGE[p.status.kind]
+                const yn = (v: boolean) => (v ? <span className="text-emerald-600">Ya</span> : <span className={p.configured ? 'text-rose-600 font-semibold' : 'text-slate-400'}>Tidak</span>)
+                return (
+                  <tr key={p.nr} className="text-slate-700">
+                    <td className="py-2 pr-4 tabular-nums">{p.nr}</td>
+                    <td className="py-2 pr-4">{dash(p.location)}</td>
+                    <td className="py-2 pr-4"><span title={p.status.reason}><Badge variant={b.variant}>{b.label}</Badge></span></td>
+                    <td className="py-2 pr-4">{yn(p.detected)}</td>
+                    <td className="py-2 pr-4">{yn(p.sfp)}</td>
+                    <td className="py-2 pr-4">{yn(p.signal)}</td>
+                    <td className={`py-2 pr-4 tabular-nums ${p.tempC !== null && p.tempC >= limits.tempC ? 'text-rose-600 font-semibold' : ''}`}>{p.tempC === null ? '–' : `${p.tempC} °C`}</td>
+                    <td className="py-2 pr-4 text-slate-500">{p.modes.join(', ') || '–'}</td>
+                  </tr>
+                )
+              })}
+            </tbody>
+          </table>
+        </div>
       </Card>
+
+      <Card className="p-5">
+        <h2 className="text-sm font-bold text-slate-900 mb-3">Suhu modul MADI (°C)</h2>
+        <TempChart history={health.history} limit={limits.tempC} />
+      </Card>
+
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <Card className="p-5">
+          <h2 className="text-sm font-bold text-slate-900 mb-3">Perangkat dan pemantauan</h2>
+          <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-xs">
+            <dt className="text-slate-400">Jam perangkat</dt><dd className="text-slate-700 tabular-nums">{dash(health.deviceClock)}</dd>
+            <dt className="text-slate-400">Pengambilan data</dt><dd className="text-slate-700">{health.fetchOk} berhasil, {health.fetchFail} gagal</dd>
+          </dl>
+        </Card>
+        <Card className="p-5">
+          <h2 className="text-sm font-bold text-slate-900 mb-3">Jaringan dan sinkronisasi</h2>
+          <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-xs">
+            <dt className="text-slate-400">Klien Netcom terkonfigurasi</dt><dd className="text-slate-700">{health.network.configured}</dd>
+            <dt className="text-slate-400">Koneksi keluar</dt><dd className="text-slate-700">{health.network.outgoing}</dd>
+            <dt className="text-slate-400">Koneksi masuk</dt><dd className="text-slate-700">{health.network.incoming}</dd>
+            <dt className="text-slate-400">PTP / RAVENNA</dt>
+            <dd className="text-slate-700">{health.ptp ? `Selisih ${dash(health.ptp.diff)}, koreksi ${dash(health.ptp.correction)}` : 'Tidak aktif atau tidak ada data'}</dd>
+          </dl>
+        </Card>
+      </div>
+
+      <p className="text-xs text-slate-500">
+        Ambang peringatan (suhu, NVRAM, SD card) diatur di menu{' '}
+        <button onClick={() => setCurrentPage('pengaturan')} className="font-medium text-[#1866EF] hover:underline">
+          Pengaturan
+        </button>
+        .
+      </p>
     </div>
   )
 }

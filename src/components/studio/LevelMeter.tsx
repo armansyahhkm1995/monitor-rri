@@ -24,17 +24,18 @@ const Bar: React.FC<{ db: number | null; label: string; size: 'sm' | 'lg' }> = (
   </div>
 )
 
-export const LevelMeter: React.FC<{ left: number | null; right: number | null; frozen?: boolean; size?: 'sm' | 'lg' }> = ({
-  left,
-  right,
-  frozen = false,
-  size = 'sm',
-}) => {
+export const LevelMeter: React.FC<{
+  left: number | null
+  right: number | null
+  frozen?: boolean
+  size?: 'sm' | 'lg'
+  emptyLabel?: string
+}> = ({ left, right, frozen = false, size = 'sm', emptyLabel = 'Audio tidak tersedia' }) => {
   if (left === null && right === null) {
     return (
       <div className={`flex items-center justify-center gap-2 rounded-lg border border-dashed border-slate-200 bg-slate-50 text-xs text-slate-500 ${size === 'lg' ? 'h-24' : 'h-[3.25rem]'}`}>
         <VolumeX className="w-4 h-4" />
-        Audio tidak tersedia
+        {emptyLabel}
       </div>
     )
   }

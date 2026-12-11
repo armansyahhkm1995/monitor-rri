@@ -1,41 +1,44 @@
-# Monitoring Studio RRI — Prototype
+# Monitoring Studio RRI — tampilan untuk PoCo Monitor
 
-Prototype UI (proof of concept) untuk aplikasi pemantauan studio siaran RRI Jakarta. **Tanpa backend**: semua data dihasilkan oleh mesin simulasi di browser. Gaya visual mengikuti Aintelligence dan Edit Tool.
+Tampilan web (React + Tailwind, gaya Aintelligence dan Edit Tool) yang membaca **data nyata** dari aplikasi PoCo Monitor buatan Aldi (Lawo Power Core + VisTool). Branch `feat/data-lawo`. Prototype simulasi sebelumnya tetap ada di `main`.
 
-Cakupan: role **Admin** saja, seluruh fase (MVP, Fase 2, Fase 3). Role lain menyusul.
+## Sumber data
+
+| API (aplikasi PoCo Monitor) | Dipakai untuk |
+|---|---|
+| `GET /api/studio` (tiap 1 detik) | Status dan level tiap ruangan: Dashboard, Mode Wall, Detail |
+| `GET /api/data` (tiap 3 detik) | Kesehatan perangkat PoCo: port MADI, suhu, NVRAM, SD card, jaringan |
+
+Kontrak `/api/studio`: `{ reason, threshold, now, studios: [{ name, status, since, level }] }`. Status: `aktif`, `tidak aktif`, `tidak diketahui`. Waktu dalam detik (epoch). Status yang tidak dikenal dianggap "tidak diketahui".
+
+**Kiri dan kanan.** Bila item studio menyertakan `left` dan `right` (dB atau null), keduanya ditampilkan terpisah. Bila tidak, keduanya memakai `level` gabungan. Kode Aldi (`studio.py`) sudah membaca dua batang per studio tetapi menggabungkannya dengan `max`.
+
+Jumlah ruangan mengikuti apa yang dikirim API. Tidak ada daftar studio di sisi tampilan.
 
 ## Menjalankan
 
 ```bash
 npm install
-npm run dev      # http://localhost:5173
-npm test         # tes logika (status, peringatan, dengar, pengguna, simulasi)
-npm run build
+npm run dev     # http://localhost:5180, API diteruskan ke http://127.0.0.1:8090
+npm test        # tes adapter data (src/lib/lawo.test.ts) dan utilitas
+npm run build   # menghasilkan SATU file: dist/index.html
 ```
 
-## Akun demo
-
-Akun demo ada pada data awal di `src/data/mockData.ts` (admin: `admin123@rri.co.id`, kata sandi `admin123`). Hanya untuk prototype.
+- Saat pengembangan, jalankan mock Aldi (`python mock.py 8090` di paket `poco-mock`). Alamat lain: `VITE_PROXY=http://host:port npm run dev`.
+- **Pemasangan:** server PoCo Monitor hanya melayani satu file HTML, jadi hasil build digabung (JS, CSS, gambar) ke `dist/index.html`. Salin file itu menggantikan `poco-monitor/web/index.html`. Halaman `/vistool` milik Aldi tetap berjalan.
 
 ## Halaman
 
-| Grup | Halaman |
-|---|---|
-| Monitoring | Dashboard, Detail Studio, Mode Wall (layar penuh, Esc untuk keluar), Peringatan, Riwayat, Kesehatan Sistem |
-| Admin | Pengguna & Role, Studio, Ambang Peringatan, Koneksi & Audit Log, Simulasi Kondisi |
+Dashboard, Mode Wall (layar penuh, Esc untuk keluar), Detail Ruangan, Kesehatan Perangkat, dan Pengaturan (Konfigurasi Ambang Batas suhu, NVRAM, SD card; tersimpan di browser).
 
-**Simulasi Kondisi** (khusus prototype) memicu skenario per studio: Normal, Hening, Ember+ putus, Stream gagal; serta mematikan server Monitor atau Dante.
+## Aturan domain
 
-## Aturan domain yang diterapkan
+- Tiga status: Aktif, Tidak aktif, Tidak diketahui; selalu ikon + teks + warna.
+- "Aktif" berarti ada audio di atas ambang (termasuk siaran otomatis), bukan berarti ada orang di studio.
+- Level dB adalah **perkiraan** dari tinggi batang meter di VisTool, bukan nilai resmi.
+- Bila aplikasi PoCo Monitor tidak menjawab, data tetap tampil tetapi diberi tanda "Data usang" dan banner merah.
+- "Tidak diketahui" tidak pernah ditampilkan sebagai "Tidak aktif".
 
-- Status studio: Tidak terhubung, Siaga, Aktif, Perlu perhatian; selalu ikon + teks + warna.
-- Saat Ember+ putus, studio **tidak pernah** tampil "Hening" (data tidak diketahui, bukan hening).
-- "Hening" hanya memicu peringatan bila ada channel aktif dan melewati durasi ambang.
-- Dashboard hanya-baca. "Dengar" bersifat simulasi (tanpa suara), satu studio sekali, berhenti saat pindah halaman.
-- Status Dante tidak memengaruhi status studio.
+## Belum ada (menunggu data atau keputusan)
 
-## Asumsi yang belum divalidasi
-
-Semua angka, alamat, path Ember+, nama studio dan ambang awal adalah placeholder. Celah G-01..G-09 ada di `../docs/03-requirement-discovery.md`; yang terpenting: cara mendapatkan level audio dari Power Core, port/akses Ember+, spesifikasi server, dan ambang hening nyata menurut operator.
-
-State disimpan di `localStorage` (kunci `monitor.*`).
+Riwayat status studio (API belum menyediakan), alarm di sisi server (alarm sekarang dihitung di browser), login, riwayat routing sumber ke saluran Pro 1/2/4, dan jalur pancar (halaman TRANSMITTER VisTool).
