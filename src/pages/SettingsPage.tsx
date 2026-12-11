@@ -1,77 +1,62 @@
 import React, { useState } from 'react'
 import { Sliders } from 'lucide-react'
 import { useApp } from '../context/AppContext'
-import { useToast } from '../context/ToastContext'
-import { parseThresholds } from '../lib/validate'
-import { DEFAULT_THRESHOLDS } from '../data/mockData'
+import { DEFAULT_HEALTH_LIMITS, LIMIT_RANGES, parseLimits, type LimitKey } from '../lib/lawo'
 
-type Key = 'silenceDb' | 'silenceSeconds' | 'staleSeconds'
-
-const METRICS: { id: Key; name: string; description: string; unit: string; min: number; max: number; note: string }[] = [
+const METRICS: { id: LimitKey; name: string; description: string; unit: string }[] = [
   {
-    id: 'silenceDb',
-    name: '1. Batas Level Hening',
+    id: 'tempC',
+    name: '1. Batas Suhu Modul MADI',
     description:
-      'Tentukan batas level audio (dalam dB) di bawah mana suara studio dianggap hening. Makin mendekati -90 dB berarti makin sensitif terhadap suara yang sangat pelan.',
-    unit: 'dB',
-    min: -90,
-    max: 0,
-    note: `Standar: ${DEFAULT_THRESHOLDS.silenceDb} dB`,
+      'Tentukan suhu modul MADI (dalam °C) yang dianggap terlalu tinggi. Port yang suhunya mencapai batas ini ditandai Suhu tinggi dan memicu peringatan kritis.',
+    unit: '°C',
   },
   {
-    id: 'silenceSeconds',
-    name: '2. Durasi Hening Sebelum Peringatan',
+    id: 'nvramMin',
+    name: '2. Minimum Sisa NVRAM',
     description:
-      'Tentukan lamanya hening berturut-turut saat ada channel aktif sebelum studio berstatus Perlu perhatian dan sistem memicu peringatan bagi operator.',
-    unit: 'dtk',
-    min: 1,
-    max: 600,
-    note: `Standar: ${DEFAULT_THRESHOLDS.silenceSeconds} detik`,
+      'Tentukan persentase ruang kosong NVRAM (memori konfigurasi) pada Power Core. Bila sisa ruang sama atau di bawah batas ini, sistem memicu peringatan.',
+    unit: '%',
   },
   {
-    id: 'staleSeconds',
-    name: '3. Batas Data Usang',
+    id: 'sdMin',
+    name: '3. Minimum Sisa SD Card',
     description:
-      'Tentukan lamanya tanpa pembaruan data dari server sebelum data studio ditandai usang dan tidak lagi dianggap kondisi terkini.',
-    unit: 'dtk',
-    min: 1,
-    max: 600,
-    note: `Standar: ${DEFAULT_THRESHOLDS.staleSeconds} detik`,
+      'Tentukan persentase ruang kosong pada SD card Power Core. Bila sisa ruang sama atau di bawah batas ini, sistem memicu peringatan.',
+    unit: '%',
   },
 ]
 
-export const ThresholdPage: React.FC = () => {
-  const { thresholds, setThresholds } = useApp()
-  const { showSuccess, showInfo, showError } = useToast()
-  const [v, setV] = useState<Record<Key, string>>({
-    silenceDb: String(thresholds.silenceDb),
-    silenceSeconds: String(thresholds.silenceSeconds),
-    staleSeconds: String(thresholds.staleSeconds),
-  })
+const noteOf = (id: LimitKey) => `Standar: ${DEFAULT_HEALTH_LIMITS[id]} ${id === 'tempC' ? '°C' : '%'}`
+const toText = (l: Record<LimitKey, number>): Record<LimitKey, string> => ({ tempC: String(l.tempC), nvramMin: String(l.nvramMin), sdMin: String(l.sdMin) })
+
+export const SettingsPage: React.FC = () => {
+  const { limits, setLimits } = useApp()
+  const [v, setV] = useState<Record<LimitKey, string>>(() => toText(limits))
+  const [msg, setMsg] = useState<{ kind: 'ok' | 'error' | 'info'; text: string } | null>(null)
 
   const handleSave = (e: React.FormEvent) => {
     e.preventDefault()
-    const r = parseThresholds(v)
-    if (!r.ok) return showError('Konfigurasi tidak valid', r.error)
-    setThresholds(r.value)
-    showSuccess('Konfigurasi disimpan', 'Perubahan berlaku langsung pada semua studio.')
+    const r = parseLimits(v)
+    if (!r.ok) return setMsg({ kind: 'error', text: r.error })
+    setLimits(r.value)
+    setMsg({ kind: 'ok', text: 'Konfigurasi disimpan. Perubahan berlaku langsung di browser ini.' })
   }
 
   const handleReset = () => {
-    setV({
-      silenceDb: String(DEFAULT_THRESHOLDS.silenceDb),
-      silenceSeconds: String(DEFAULT_THRESHOLDS.silenceSeconds),
-      staleSeconds: String(DEFAULT_THRESHOLDS.staleSeconds),
-    })
-    showInfo('Konfigurasi dikembalikan', 'Isian dikembalikan ke pengaturan awal (belum disimpan).')
+    setV(toText(DEFAULT_HEALTH_LIMITS))
+    setMsg({ kind: 'info', text: 'Isian dikembalikan ke pengaturan awal (belum disimpan).' })
   }
 
+  const tone = { ok: 'border-emerald-200 bg-emerald-50 text-emerald-800', error: 'border-rose-200 bg-rose-50 text-rose-800', info: 'border-blue-200 bg-blue-50 text-blue-800' }
+
   return (
-    <div className="p-4 sm:p-6 lg:p-8 max-w-[1400px] mx-auto space-y-5">
+    <div className="space-y-5">
       <div>
-        <h1 className="text-xl font-bold text-blue-700 tracking-tight">Konfigurasi Ambang Peringatan</h1>
+        <h1 className="text-xl font-bold text-blue-700 tracking-tight">Konfigurasi Ambang Batas</h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-1 max-w-3xl leading-relaxed">
-          Kelola parameter ambang batas (threshold) deteksi hening dan data usang pada studio. Nilai awal adalah dugaan dan perlu divalidasi bersama operator RRI.
+          Kelola parameter ambang batas (threshold) kesehatan perangkat Power Core. Nilai disimpan di browser ini saja. Ambang status studio
+          (aktif atau tidak aktif) diatur di aplikasi PoCo Monitor.
         </p>
       </div>
 
@@ -80,10 +65,11 @@ export const ThresholdPage: React.FC = () => {
           <div className="space-y-1">
             <div className="flex items-center gap-2">
               <Sliders className="w-5 h-5 text-blue-600" />
-              <h2 className="text-sm sm:text-base font-bold text-slate-900">Parameter Ambang Batas (Threshold) Peringatan Studio</h2>
+              <h2 className="text-sm sm:text-base font-bold text-slate-900">Parameter Ambang Batas (Threshold) Perangkat</h2>
             </div>
             <p className="text-xs text-slate-600 leading-relaxed max-w-3xl">
-              Tentukan batas level dan durasi yang dipakai sistem untuk menilai kondisi studio. Jika kondisi studio melewati ambang batas yang ditetapkan, sistem akan otomatis memicu peringatan bagi operator.
+              Tentukan batas yang dipakai sistem untuk menilai kondisi perangkat. Jika kondisi perangkat melewati ambang batas yang ditetapkan,
+              sistem akan memunculkan peringatan di Dashboard dan halaman Kesehatan Perangkat.
             </p>
           </div>
 
@@ -101,14 +87,14 @@ export const ThresholdPage: React.FC = () => {
                 </div>
                 <div className="flex items-center gap-3 sm:self-center self-end shrink-0">
                   <div className="text-right hidden md:block">
-                    <span className="text-xs font-medium text-slate-400 block">{m.note}</span>
+                    <span className="text-xs font-medium text-slate-400 block">{noteOf(m.id)}</span>
                   </div>
                   <div className="relative flex items-center">
                     <input
                       id={m.id}
                       type="number"
-                      min={m.min}
-                      max={m.max}
+                      min={LIMIT_RANGES[m.id].min}
+                      max={LIMIT_RANGES[m.id].max}
                       value={v[m.id]}
                       onChange={(e) => setV({ ...v, [m.id]: e.target.value })}
                       className="w-28 h-11 text-sm font-bold text-slate-900 bg-white border border-slate-200 rounded-lg focus:outline-hidden focus:ring-2 focus:ring-blue-500 text-center shadow-2xs pl-3 pr-10"
@@ -120,6 +106,12 @@ export const ThresholdPage: React.FC = () => {
             ))}
           </div>
         </div>
+
+        {msg && (
+          <div role={msg.kind === 'error' ? 'alert' : 'status'} className={`rounded-lg border px-4 py-2.5 text-xs font-medium ${tone[msg.kind]}`}>
+            {msg.text}
+          </div>
+        )}
 
         <div className="flex flex-col-reverse sm:flex-row sm:justify-end items-stretch sm:items-center gap-3">
           <button

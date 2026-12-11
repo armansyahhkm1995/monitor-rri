@@ -5,22 +5,16 @@ import type { AppPage } from '../../types'
 import { SourceStrip } from '../common/SourceStrip'
 import { formatClock } from '../../lib/utils'
 
-export const PAGE_NAMES: Record<AppPage, string> = {
+const PAGE_NAMES: Record<AppPage, string> = {
   dashboard: 'Dashboard',
-  studio_detail: 'Detail Studio',
+  studio_detail: 'Detail Ruangan',
   wall: 'Mode Wall',
-  peringatan: 'Peringatan',
-  riwayat: 'Riwayat',
-  kesehatan: 'Kesehatan Sistem',
-  pengguna: 'Pengguna & Role',
-  studio_setting: 'Studio',
-  ambang: 'Ambang Peringatan',
-  koneksi: 'Koneksi & Audit Log',
-  simulasi: 'Simulasi Kondisi',
+  kesehatan: 'Kesehatan Perangkat',
+  pengaturan: 'Pengaturan',
 }
 
 export const Header: React.FC = () => {
-  const { currentPage, setIsMobileNavOpen, currentUser, lastServerUpdate, serverUp } = useApp()
+  const { currentPage, setIsMobileNavOpen, lastUpdateMs, appUp } = useApp()
   return (
     <header className="h-16 px-4 sm:px-6 bg-white border-b border-slate-200 flex items-center justify-between shrink-0 select-none gap-3">
       <div className="flex items-center gap-2 sm:gap-3 min-w-0">
@@ -43,14 +37,10 @@ export const Header: React.FC = () => {
           <SourceStrip />
         </div>
         <div className="hidden sm:flex flex-col text-right leading-tight">
-          <span className="text-[10px] text-slate-400 uppercase tracking-wide">{serverUp ? 'Diperbarui' : 'Pembaruan terakhir'}</span>
-          <span className={`text-xs font-semibold tabular-nums ${serverUp ? 'text-slate-700' : 'text-rose-600'}`}>
-            {formatClock(lastServerUpdate)} WIB
+          <span className="text-[10px] text-slate-400 uppercase tracking-wide">{appUp ? 'Diperbarui' : 'Pembaruan terakhir'}</span>
+          <span className={`text-xs font-semibold tabular-nums ${appUp ? 'text-slate-700' : 'text-rose-600'}`}>
+            {lastUpdateMs ? `${formatClock(lastUpdateMs)} WIB` : '–'}
           </span>
-        </div>
-        <div className="flex flex-col text-left leading-tight">
-          <span className="text-xs font-semibold text-slate-900 truncate max-w-[110px] sm:max-w-none">{currentUser.name}</span>
-          <span className="text-[11px] text-slate-400 font-normal">Admin</span>
         </div>
       </div>
     </header>

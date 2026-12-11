@@ -1,19 +1,5 @@
 import React, { useEffect } from 'react'
-import {
-  LayoutDashboard,
-  MonitorPlay,
-  BellRing,
-  History,
-  Activity,
-  Users2,
-  Radio,
-  SlidersHorizontal,
-  Cable,
-  FlaskConical,
-  ChevronRight,
-  LogOut,
-  X,
-} from 'lucide-react'
+import { LayoutDashboard, MonitorPlay, Activity, SlidersHorizontal, ChevronRight, X } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import type { AppPage } from '../../types'
 import rriLogo from '../../assets/rri-logo.svg'
@@ -23,22 +9,14 @@ type NavItem = { id: AppPage; label: string; icon: React.ComponentType<{ classNa
 const MONITORING: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'wall', label: 'Mode Wall', icon: MonitorPlay },
-  { id: 'peringatan', label: 'Peringatan', icon: BellRing },
-  { id: 'riwayat', label: 'Riwayat', icon: History },
-  { id: 'kesehatan', label: 'Kesehatan Sistem', icon: Activity },
+  { id: 'kesehatan', label: 'Kesehatan Perangkat', icon: Activity },
 ]
 
-const ADMIN: NavItem[] = [
-  { id: 'pengguna', label: 'Pengguna & Role', icon: Users2 },
-  { id: 'studio_setting', label: 'Studio', icon: Radio },
-  { id: 'ambang', label: 'Ambang Peringatan', icon: SlidersHorizontal },
-  { id: 'koneksi', label: 'Koneksi & Audit Log', icon: Cable },
-  { id: 'simulasi', label: 'Simulasi Kondisi', icon: FlaskConical },
-]
+const ADMIN: NavItem[] = [{ id: 'pengaturan', label: 'Pengaturan', icon: SlidersHorizontal }]
 
 export const Sidebar: React.FC = () => {
-  const { currentPage, setCurrentPage, logout, isMobileNavOpen, setIsMobileNavOpen, alerts } = useApp()
-  const openAlerts = alerts.filter((a) => !a.resolvedAt && !a.ackBy).length
+  const { currentPage, setCurrentPage, isMobileNavOpen, setIsMobileNavOpen, alarms } = useApp()
+  const needAttention = alarms.length
 
   useEffect(() => {
     document.body.style.overflow = isMobileNavOpen ? 'hidden' : ''
@@ -75,8 +53,8 @@ export const Sidebar: React.FC = () => {
                 <span className="truncate">{item.label}</span>
               </div>
               <div className="flex items-center gap-1.5 shrink-0">
-                {item.id === 'peringatan' && openAlerts > 0 && (
-                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#EF4444] text-white">{openAlerts}</span>
+                {item.id === 'kesehatan' && needAttention > 0 && (
+                  <span className="px-1.5 py-0.5 rounded-full text-[10px] font-bold bg-[#EF4444] text-white">{needAttention}</span>
                 )}
                 <ChevronRight className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-white/80' : 'text-slate-400'}`} />
               </div>
@@ -109,20 +87,8 @@ export const Sidebar: React.FC = () => {
         {renderGroup('ADMIN', ADMIN)}
       </div>
 
-      <div className="p-3 border-t border-slate-100 mt-auto">
-        <button
-          onClick={() => {
-            logout()
-            setIsMobileNavOpen(false)
-          }}
-          className="w-full flex items-center justify-between px-2.5 py-2.5 rounded-lg text-xs font-medium text-[#EF4444] hover:bg-rose-50 active:bg-rose-100 transition-colors cursor-pointer"
-        >
-          <div className="flex items-center gap-2.5">
-            <LogOut className="w-4 h-4 text-[#EF4444]" />
-            <span className="font-semibold text-[#EF4444]">Keluar</span>
-          </div>
-          <ChevronRight className="w-3.5 h-3.5 text-[#EF4444]" />
-        </button>
+      <div className="p-4 border-t border-slate-100 mt-auto text-[11px] leading-snug text-slate-400">
+        Sumber data: Lawo Power Core dan VisTool. Level audio adalah perkiraan dari pembacaan layar.
       </div>
     </>
   )

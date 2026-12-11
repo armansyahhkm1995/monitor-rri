@@ -6,27 +6,24 @@ import { Badge } from '../components/ui/badge'
 import { StudioCard } from '../components/studio/StudioCard'
 import { STATUS_META } from '../components/studio/StatusBadge'
 import { useApp } from '../context/AppContext'
-import type { StudioStatus } from '../lib/status'
-import { formatClock } from '../lib/utils'
+import { countByStatus, type StudioStatus } from '../lib/lawo'
 
-const SUMMARY: StudioStatus[] = ['aktif', 'siaga', 'perlu_perhatian', 'tidak_terhubung']
+const SUMMARY: StudioStatus[] = ['aktif', 'tidak_aktif', 'tidak_diketahui']
 
 export const DashboardPage: React.FC = () => {
-  const { studios, runtimes, openStudio, setCurrentPage, alerts } = useApp()
-  const enabled = studios.filter((s) => s.enabled)
-  const ready = enabled.every((s) => runtimes[s.id])
-  const counts = (st: StudioStatus) => enabled.filter((s) => runtimes[s.id]?.derived.status === st).length
-  const openAlerts = alerts.filter((a) => !a.resolvedAt).slice(-5).reverse()
+  const { feed, rooms, appUp, openRoom, setCurrentPage, attention } = useApp()
+  const counts = countByStatus(rooms)
+  const stale = !appUp
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-[#1866EF] tracking-tight">Dashboard Monitoring Studio</h1>
-          <p className="text-sm text-slate-500 mt-1">Kondisi studio siaran RRI Jakarta secara real time.</p>
+          <p className="text-sm text-slate-500 mt-1">Kondisi audio studio siaran RRI Jakarta, dibaca dari Lawo VisTool.</p>
         </div>
         <div className="flex items-center gap-2">
-          <Badge variant="outline" className="text-slate-500">Data simulasi</Badge>
+          <Badge variant="outline" className="text-slate-500">Perkiraan dari VisTool</Badge>
           <Button variant="outline" size="sm" onClick={() => setCurrentPage('wall')}>
             <MonitorPlay className="w-3.5 h-3.5 mr-1.5" />
             Mode Wall
@@ -34,7 +31,7 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+      <div className="grid grid-cols-3 gap-3">
         {SUMMARY.map((st) => {
           const m = STATUS_META[st]
           const Icon = m.icon
@@ -44,54 +41,49 @@ export const DashboardPage: React.FC = () => {
                 <Icon className="w-3.5 h-3.5" />
                 {m.label}
               </div>
-              <div className="mt-2 text-2xl font-bold text-slate-900 tabular-nums">{ready ? counts(st) : '–'}</div>
-              <div className="text-xs text-slate-500">studio</div>
+              <div className="mt-2 text-2xl font-bold text-slate-900 tabular-nums">{feed ? counts[st] : '–'}</div>
+              <div className="text-xs text-slate-500">ruangan</div>
             </Card>
           )
         })}
       </div>
 
-      {enabled.length === 0 ? (
-        <Card className="p-10 text-center">
-          <Radio className="w-8 h-8 mx-auto text-slate-300" />
-          <p className="mt-3 text-sm font-semibold text-slate-700">Belum ada studio yang aktif</p>
-          <p className="mt-1 text-xs text-slate-500">Tambahkan atau aktifkan studio melalui menu Admin → Studio.</p>
-          <Button size="sm" className="mt-4" onClick={() => setCurrentPage('studio_setting')}>
-            Buka Pengaturan Studio
-          </Button>
-        </Card>
-      ) : !ready ? (
+      {feed === null ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4" aria-busy="true">
-          {enabled.map((s) => (
-            <div key={s.id} className="h-44 rounded-xl border border-slate-200 bg-white animate-pulse" />
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="h-36 rounded-xl border border-slate-200 bg-white animate-pulse" />
           ))}
         </div>
+      ) : rooms.length === 0 ? (
+        <Card className="p-10 text-center">
+          <Radio className="w-8 h-8 mx-auto text-slate-300" />
+          <p className="mt-3 text-sm font-semibold text-slate-700">Belum ada ruangan yang dibaca</p>
+          <p className="mt-1 text-xs text-slate-500">Aplikasi PoCo Monitor belum mengirim daftar ruangan.</p>
+        </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
-          {enabled.map((s) => (
-            <StudioCard key={s.id} studio={s} runtime={runtimes[s.id]} onOpen={() => openStudio(s.id)} />
+          {rooms.map((r) => (
+            <StudioCard key={r.id} room={r} stale={stale} onOpen={() => openRoom(r.id)} />
           ))}
         </div>
       )}
 
       <Card className="p-5">
         <div className="flex items-center justify-between">
-          <h2 className="text-sm font-bold text-slate-900">Peringatan aktif</h2>
-          <button onClick={() => setCurrentPage('peringatan')} className="text-xs font-medium text-[#1866EF] hover:underline">
-            Lihat semua
+          <h2 className="text-sm font-bold text-slate-900">Perlu perhatian</h2>
+          <button onClick={() => setCurrentPage('kesehatan')} className="text-xs font-medium text-[#1866EF] hover:underline">
+            Kesehatan perangkat
           </button>
         </div>
-        {openAlerts.length === 0 ? (
-          <p className="mt-3 text-xs text-slate-500">Tidak ada peringatan aktif.</p>
+        {attention.length === 0 ? (
+          <p className="mt-3 text-xs text-slate-500">Tidak ada hal yang perlu diperhatikan.</p>
         ) : (
           <ul className="mt-3 divide-y divide-slate-100">
-            {openAlerts.map((a) => (
+            {attention.slice(0, 6).map((a) => (
               <li key={a.id} className="py-2 flex items-center justify-between gap-3 text-xs">
-                <span className="font-medium text-slate-800">{a.studioName}</span>
-                <span className="text-slate-500 truncate">
-                  {a.kind === 'hening' ? 'Hening saat channel aktif' : a.kind === 'stream_gagal' ? 'Stream audio gagal' : 'Ember+ terputus'}
-                </span>
-                <span className="text-slate-400 tabular-nums shrink-0">{formatClock(a.startedAt)}</span>
+                <span className="font-medium text-slate-800 shrink-0">{a.title}</span>
+                <span className="text-slate-500 truncate">{a.text}</span>
+                <Badge variant={a.level === 'kritis' ? 'destructive' : 'warning'}>{a.level === 'kritis' ? 'Kritis' : 'Peringatan'}</Badge>
               </li>
             ))}
           </ul>
