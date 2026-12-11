@@ -19,12 +19,14 @@ Jumlah ruangan mengikuti apa yang dikirim API. Tidak ada daftar studio di sisi t
 
 ```bash
 npm install
-npm run dev     # http://localhost:5180, API diteruskan ke http://127.0.0.1:8090
-npm test        # tes adapter data (src/lib/lawo.test.ts) dan utilitas
-npm run build   # menghasilkan SATU file: dist/index.html
+npm run dev                  # mode demo: memutar ulang data contoh, tanpa server
+VITE_DATA=live npm run dev   # data langsung dari API, diteruskan ke http://127.0.0.1:8090 (VITE_PROXY untuk alamat lain)
+npm test                     # tes adapter data, pemutar data contoh, dan utilitas
+npm run build                # SATU file dist/index.html, mode data langsung
+VITE_DATA=mock npm run build # SATU file dengan data contoh
 ```
 
-- Saat pengembangan, jalankan mock Aldi (`python mock.py 8090` di paket `poco-mock`). Alamat lain: `VITE_PROXY=http://host:port npm run dev`.
+- **Data contoh** (`src/mock/rekaman.json`) adalah data **buatan** dengan bentuk yang sama dengan rekaman paket mock Aldi, diputar ulang di browser dengan logika yang sama dengan `mock.py`. Tidak berisi data asli perangkat RRI (rekaman asli bersifat internal, jangan dimasukkan ke repo publik). Di mode demo header menampilkan label "Data contoh". Skenario gangguan (`hening`, `buta`, `offline`, `gangguan`) hanya ada di mock Aldi asli (`python mock.py 8090`).
 - **Pemasangan:** server PoCo Monitor hanya melayani satu file HTML, jadi hasil build digabung (JS, CSS, gambar) ke `dist/index.html`. Salin file itu menggantikan `poco-monitor/web/index.html`. Halaman `/vistool` milik Aldi tetap berjalan.
 
 ## Halaman

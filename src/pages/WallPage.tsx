@@ -3,7 +3,6 @@ import { X, Maximize2 } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { StatusBadge, STATUS_META } from '../components/studio/StatusBadge'
 import { LevelMeter } from '../components/studio/LevelMeter'
-import { SourceStrip } from '../components/common/SourceStrip'
 import { SystemBanner } from '../components/common/SystemBanner'
 import { useApp } from '../context/AppContext'
 import { formatClock, formatDuration } from '../lib/utils'
@@ -29,10 +28,7 @@ export const WallPage: React.FC = () => {
     <div className="h-screen w-screen bg-slate-50 flex flex-col overflow-hidden">
       <SystemBanner />
       <div className="px-6 py-3 bg-white border-b border-slate-200 flex items-center justify-between gap-4">
-        <div className="flex items-center gap-4">
-          <h1 className="text-lg font-bold text-[#1866EF]">Monitoring Studio RRI</h1>
-          <SourceStrip />
-        </div>
+        <h1 className="text-lg font-bold text-[#1866EF]">Monitoring Studio RRI</h1>
         <div className="flex items-center gap-3">
           <span className="text-lg font-semibold tabular-nums text-slate-700">{lastUpdateMs ? `${formatClock(lastUpdateMs)} WIB` : '–'}</span>
           <Button variant="outline" size="sm" onClick={fullscreen} aria-label="Layar penuh">

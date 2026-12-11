@@ -11,12 +11,23 @@ import {
   type Room,
   type StudioFeed,
 } from '../lib/lawo'
+import { dataAt, studioAt, type Recording } from '../lib/replay'
+import rekaman from '../mock/rekaman.json'
 
 // Kosong = alamat yang sama dengan halaman ini (dilayani aplikasi PoCo Monitor).
 const API = (import.meta.env.VITE_API_BASE as string | undefined) ?? ''
 const LS_LIMITS = 'monitor.healthLimits'
 
+// Mode demo memutar ulang rekaman data asli (sama dengan paket mock Aldi) tanpa server.
+// Bawaan: demo saat `npm run dev`, data langsung saat build. Ubah dengan VITE_DATA=live atau VITE_DATA=mock.
+export const IS_DEMO = ((import.meta.env.VITE_DATA as string | undefined) ?? (import.meta.env.DEV ? 'mock' : 'live')) === 'mock'
+const BEGAN = Date.now()
+
 async function getJson(path: string): Promise<unknown> {
+  if (IS_DEMO) {
+    const rec = rekaman as unknown as Recording
+    return path === '/api/studio' ? studioAt(rec, BEGAN, Date.now()) : dataAt(rec, BEGAN, Date.now())
+  }
   const ctl = new AbortController()
   const timer = setTimeout(() => ctl.abort(), 4000)
   try {

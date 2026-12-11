@@ -1,9 +1,8 @@
 import React from 'react'
 import { Menu } from 'lucide-react'
-import { useApp } from '../../context/AppContext'
-import type { AppPage } from '../../types'
-import { SourceStrip } from '../common/SourceStrip'
+import { useApp, IS_DEMO } from '../../context/AppContext'
 import { formatClock } from '../../lib/utils'
+import type { AppPage } from '../../types'
 
 const PAGE_NAMES: Record<AppPage, string> = {
   dashboard: 'Dashboard',
@@ -33,9 +32,9 @@ export const Header: React.FC = () => {
       </div>
 
       <div className="flex items-center gap-3 sm:gap-5 shrink-0">
-        <div className="hidden md:block">
-          <SourceStrip />
-        </div>
+        {IS_DEMO && (
+          <span className="hidden sm:inline rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-500">Data contoh</span>
+        )}
         <div className="hidden sm:flex flex-col text-right leading-tight">
           <span className="text-[10px] text-slate-400 uppercase tracking-wide">{appUp ? 'Diperbarui' : 'Pembaruan terakhir'}</span>
           <span className={`text-xs font-semibold tabular-nums ${appUp ? 'text-slate-700' : 'text-rose-600'}`}>
