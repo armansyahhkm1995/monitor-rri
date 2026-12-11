@@ -6,13 +6,13 @@ import { Badge } from '../components/ui/badge'
 import { StudioCard } from '../components/studio/StudioCard'
 import { STATUS_META } from '../components/studio/StatusBadge'
 import { useApp } from '../context/AppContext'
-import { countByStatus, type StudioStatus } from '../lib/lawo'
+import { countByView, type RoomView } from '../lib/lawo'
 
-const SUMMARY: StudioStatus[] = ['aktif', 'tidak_aktif', 'tidak_diketahui']
+const SUMMARY: RoomView[] = ['aktif', 'siaga', 'perlu_perhatian', 'tidak_terhubung']
 
 export const DashboardPage: React.FC = () => {
   const { feed, rooms, appUp, openRoom, setCurrentPage, attention } = useApp()
-  const counts = countByStatus(rooms)
+  const counts = countByView(rooms)
   const stale = !appUp
 
   return (
@@ -31,7 +31,7 @@ export const DashboardPage: React.FC = () => {
         </div>
       </div>
 
-      <div className="grid grid-cols-3 gap-3">
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         {SUMMARY.map((st) => {
           const m = STATUS_META[st]
           const Icon = m.icon

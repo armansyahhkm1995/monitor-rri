@@ -48,14 +48,15 @@ export const WallPage: React.FC = () => {
         ) : (
           <div className="grid gap-5 h-full auto-rows-fr grid-cols-1 md:grid-cols-2 xl:grid-cols-3">
             {rooms.map((r) => {
-              const meta = STATUS_META[r.status]
-              const unknown = r.status === 'tidak_diketahui'
+              const meta = STATUS_META[r.view]
+              const unknown = r.view === 'tidak_terhubung'
+              const alert = r.view === 'perlu_perhatian'
               return (
-                <div key={r.id} className={`rounded-2xl border-2 bg-white p-6 flex flex-col justify-between ${meta.border} ${unknown ? 'ring-4 ring-amber-200' : ''}`}>
+                <div key={r.id} className={`rounded-2xl border-2 bg-white p-6 flex flex-col justify-between ${meta.border} ${unknown ? 'ring-4 ring-amber-200' : alert ? 'ring-4 ring-rose-200' : ''}`}>
                   <div className="flex items-start justify-between gap-3">
                     <h2 className="text-3xl font-bold text-slate-900">{r.name}</h2>
                     <div className="scale-125 origin-top-right">
-                      <StatusBadge status={r.status} stale={stale} />
+                      <StatusBadge status={r.view} stale={stale} />
                     </div>
                   </div>
                   <div className="my-4">
@@ -64,7 +65,7 @@ export const WallPage: React.FC = () => {
                         Level tidak terbaca dari VisTool
                       </div>
                     ) : (
-                      <LevelMeter left={r.left} right={r.right} frozen={stale} size="lg" emptyLabel="Tidak ada audio" />
+                      <LevelMeter left={r.left} right={r.right} frozen={stale} size="lg" emptyLabel={alert ? 'Hening' : 'Tidak ada audio'} />
                     )}
                   </div>
                   <div className="text-base text-slate-600">

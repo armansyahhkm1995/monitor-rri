@@ -2,12 +2,13 @@ import React from 'react'
 import { Card } from '../ui/card'
 import { StatusBadge, STATUS_META } from './StatusBadge'
 import { LevelMeter } from './LevelMeter'
-import type { Room } from '../../lib/lawo'
+import type { ViewRoom } from '../../lib/lawo'
 import { formatDuration } from '../../lib/utils'
 
-export const StudioCard: React.FC<{ room: Room; stale: boolean; onOpen: () => void }> = ({ room, stale, onOpen }) => {
-  const meta = STATUS_META[room.status]
-  const unknown = room.status === 'tidak_diketahui'
+export const StudioCard: React.FC<{ room: ViewRoom; stale: boolean; onOpen: () => void }> = ({ room, stale, onOpen }) => {
+  const meta = STATUS_META[room.view]
+  const unknown = room.view === 'tidak_terhubung'
+  const alert = room.view === 'perlu_perhatian'
 
   return (
     <Card
@@ -22,7 +23,7 @@ export const StudioCard: React.FC<{ room: Room; stale: boolean; onOpen: () => vo
       }}
       aria-label={`${room.name}, ${meta.label}`}
       className={`p-4 cursor-pointer hover:shadow-md focus-visible:outline-2 focus-visible:outline-blue-600 ${meta.border} ${
-        unknown ? 'ring-2 ring-amber-200' : ''
+        unknown ? 'ring-2 ring-amber-200' : alert ? 'ring-2 ring-rose-200' : ''
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -32,7 +33,7 @@ export const StudioCard: React.FC<{ room: Room; stale: boolean; onOpen: () => vo
             {unknown ? 'Pembacaan tidak tersedia' : `Selama ${formatDuration(room.elapsedMs)}`}
           </p>
         </div>
-        <StatusBadge status={room.status} stale={stale} />
+        <StatusBadge status={room.view} stale={stale} />
       </div>
 
       <div className="mt-3">
@@ -41,7 +42,7 @@ export const StudioCard: React.FC<{ room: Room; stale: boolean; onOpen: () => vo
             Level tidak terbaca dari VisTool
           </div>
         ) : (
-          <LevelMeter left={room.left} right={room.right} frozen={stale} emptyLabel="Tidak ada audio" />
+          <LevelMeter left={room.left} right={room.right} frozen={stale} emptyLabel={alert ? 'Hening' : 'Tidak ada audio'} />
         )}
       </div>
     </Card>

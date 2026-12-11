@@ -35,11 +35,13 @@ Dashboard, Mode Wall (layar penuh, Esc untuk keluar), Detail Ruangan, Kesehatan 
 
 ## Aturan domain
 
-- Tiga status: Aktif, Tidak aktif, Tidak diketahui; selalu ikon + teks + warna.
+- Empat status studio, sama dengan build pertama: **Aktif**, **Siaga**, **Perlu perhatian**, **Tidak terhubung**; selalu ikon + teks + warna.
+  - API Aldi mengirim tiga status mentah (`aktif`, `tidak aktif`, `tidak diketahui`). Pemetaannya: `aktif` = Aktif; `tidak diketahui` = Tidak terhubung; `tidak aktif` = Siaga, kecuali studio yang **pernah aktif sejak halaman dibuka** dan kini tanpa audio **10 detik atau lebih**, itu Perlu perhatian (toast kritis). Hening yang lebih singkat dari 10 detik masih dianggap Aktif.
+  - Catatan: "pernah aktif" hanya diingat browser sejak halaman dibuka, karena API belum punya riwayat. Studio yang selesai siaran secara wajar juga akan menjadi Perlu perhatian sampai halaman dimuat ulang, sebelum ada jadwal siaran. Durasi 10 detik adalah dugaan awal (`DEFAULT_SILENCE_SECONDS`), perlu disepakati dengan teknisi RRI.
 - "Aktif" berarti ada audio di atas ambang (termasuk siaran otomatis), bukan berarti ada orang di studio.
 - Level dB adalah **perkiraan** dari tinggi batang meter di VisTool, bukan nilai resmi.
 - Bila aplikasi PoCo Monitor tidak menjawab, data tetap tampil tetapi diberi tanda "Data usang" dan banner merah.
-- "Tidak diketahui" tidak pernah ditampilkan sebagai "Tidak aktif".
+- Level yang tidak terbaca (Tidak terhubung) tidak pernah ditampilkan sebagai Siaga atau hening.
 
 ## Belum ada (menunggu data atau keputusan)
 

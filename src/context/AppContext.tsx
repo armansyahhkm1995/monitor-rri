@@ -4,11 +4,14 @@ import {
   DEFAULT_HEALTH_LIMITS,
   healthAlarms,
   newAlarms,
+  silenceAlarms,
+  withView,
+  DEFAULT_SILENCE_SECONDS,
   parseHealth,
   parseStudios,
   type Health,
   type HealthAlarm,
-  type Room,
+  type ViewRoom,
   type StudioFeed,
 } from '../lib/lawo'
 import { dataAt, studioAt, type Recording } from '../lib/replay'
@@ -87,7 +90,7 @@ interface AppContextType {
 
   /** null = belum ada respons pertama */
   feed: StudioFeed | null
-  rooms: Room[]
+  rooms: ViewRoom[]
   /** false bila aplikasi PoCo Monitor tidak menjawab: semua angka adalah data terakhir */
   appUp: boolean
   lastUpdateMs: number | null
@@ -114,12 +117,19 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [toasts, setToasts] = useState<Toast[]>([])
   const activeKeys = useRef<ReadonlySet<string>>(new Set())
   const nextToastId = useRef(1)
+  // Studio yang pernah aktif sejak halaman dibuka: syarat untuk status Perlu perhatian
+  const [everActive, setEverActive] = useState<ReadonlySet<string>>(new Set())
 
   usePolling(
     '/api/studio',
     1000,
     (json) => {
-      setFeed(parseStudios(json))
+      const f = parseStudios(json)
+      setFeed(f)
+      setEverActive((prev) => {
+        const add = f.rooms.filter((r) => r.status === 'aktif' && !prev.has(r.id)).map((r) => r.id)
+        return add.length ? new Set([...prev, ...add]) : prev
+      })
       setLastUpdateMs(Date.now())
       setAppUp(true)
     },
@@ -129,31 +139,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const health = useMemo(() => (healthJson === null ? null : parseHealth(healthJson, limits)), [healthJson, limits])
   const alarms = useMemo(() => (health ? healthAlarms(health, limits) : []), [health, limits])
-  const rooms = useMemo(() => feed?.rooms ?? [], [feed])
+  const rooms = useMemo(() => withView(feed?.rooms ?? [], everActive, DEFAULT_SILENCE_SECONDS), [feed, everActive])
+  const hening = useMemo(() => silenceAlarms(rooms), [rooms])
 
   const attention = useMemo<AttentionItem[]>(() => {
     const items: AttentionItem[] = rooms
-      .filter((r) => r.status === 'tidak_diketahui')
+      .filter((r) => r.view === 'perlu_perhatian')
       .map((r) => ({
-        id: `room-${r.id}`,
-        level: 'peringatan' as const,
+        id: `hening-${r.id}`,
+        level: 'kritis' as const,
         title: r.name,
-        text: feed?.reason || 'Level tidak terbaca dari VisTool',
+        text: 'Tidak ada audio padahal sebelumnya aktif',
       }))
+    rooms
+      .filter((r) => r.view === 'tidak_terhubung')
+      .forEach((r) =>
+        items.push({
+          id: `room-${r.id}`,
+          level: 'peringatan' as const,
+          title: r.name,
+          text: feed?.reason || 'Level tidak terbaca dari VisTool',
+        }),
+      )
     alarms.forEach((a, i) => items.push({ id: `health-${i}`, level: a.level, title: 'Perangkat PoCo', text: a.text }))
     return items
   }, [rooms, feed, alarms])
 
   // Toast hanya untuk alarm yang baru muncul; alarm yang masih berlangsung tidak diulang
   useEffect(() => {
-    const fresh = newAlarms(activeKeys.current, alarms)
-    activeKeys.current = new Set(alarms.map((a) => a.key))
+    const all = [...hening, ...alarms]
+    const fresh = newAlarms(activeKeys.current, all)
+    activeKeys.current = new Set(all.map((a) => a.key))
     if (fresh.length === 0) return
     const added = fresh.map((a) => ({ id: nextToastId.current++, level: a.level, text: a.text }))
     setToasts((cur) => [...cur, ...added])
     const timers = added.filter((t) => t.level === 'peringatan').map((t) => setTimeout(() => setToasts((cur) => cur.filter((x) => x.id !== t.id)), 12000))
     return () => timers.forEach(clearTimeout)
-  }, [alarms])
+  }, [hening, alarms])
   const dismissToast = useCallback((id: number) => setToasts((cur) => cur.filter((t) => t.id !== id)), [])
 
   const setCurrentPage = useCallback((page: AppPage) => setPage(page), [])

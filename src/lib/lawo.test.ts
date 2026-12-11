@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { countByStatus, healthAlarms, newAlarms, parseHealth, parseStudios, portStatus, DEFAULT_HEALTH_LIMITS } from './lawo'
+import { countByView, healthAlarms, newAlarms, parseHealth, parseStudios, portStatus, silenceAlarms, withView, DEFAULT_HEALTH_LIMITS } from './lawo'
 
 const studioJson = (studios: unknown[], extra: Record<string, unknown> = {}) => ({
   reason: '',
@@ -59,16 +59,41 @@ describe('parseStudios', () => {
   })
 })
 
-describe('countByStatus', () => {
-  it('menghitung per status', () => {
-    const r = parseStudios(
-      studioJson([
-        { name: 'A', status: 'aktif', since: 1000, level: -9 },
-        { name: 'B', status: 'aktif', since: 1000, level: -9 },
-        { name: 'C', status: 'tidak aktif', since: 1000, level: null },
-      ]),
-    )
-    expect(countByStatus(r.rooms)).toEqual({ aktif: 2, tidak_aktif: 1, tidak_diketahui: 0 })
+describe('status empat tingkat (seperti build pertama)', () => {
+  const room = (status: 'aktif' | 'tidak_aktif' | 'tidak_diketahui', elapsedS: number, name = 'Pro 1') => ({
+    id: name.toLowerCase().replace(' ', '-'), name, status, elapsedMs: elapsedS * 1000, left: null, right: null,
+  })
+  const none = new Set<string>()
+  const was = new Set(['pro-1'])
+
+  it('aktif bila ada audio di atas ambang', () => {
+    expect(withView([room('aktif', 5)], none, 10)[0].view).toBe('aktif')
+  })
+  it('siaga bila tidak ada audio dan studio belum pernah aktif sejak aplikasi dibuka', () => {
+    expect(withView([room('tidak_aktif', 600)], none, 10)[0].view).toBe('siaga')
+  })
+  it('perlu perhatian bila tadinya aktif lalu hening sepanjang ambang durasi atau lebih', () => {
+    expect(withView([room('tidak_aktif', 10)], was, 10)[0].view).toBe('perlu_perhatian')
+    expect(withView([room('tidak_aktif', 300)], was, 10)[0].view).toBe('perlu_perhatian')
+  })
+  it('hening yang lebih singkat dari ambang masih dianggap aktif', () => {
+    expect(withView([room('tidak_aktif', 9)], was, 10)[0].view).toBe('aktif')
+  })
+  it('tidak terhubung bila level tidak terbaca, bukan siaga atau hening', () => {
+    expect(withView([room('tidak_diketahui', 5)], was, 10)[0].view).toBe('tidak_terhubung')
+  })
+  it('countByView menghitung keempat status', () => {
+    const v = withView([room('aktif', 1, 'A'), room('tidak_aktif', 1, 'B'), room('tidak_diketahui', 1, 'C')], none, 10)
+    expect(countByView(v)).toEqual({ aktif: 1, siaga: 1, perlu_perhatian: 0, tidak_terhubung: 1 })
+  })
+  it('silenceAlarms hanya untuk perlu perhatian dengan kunci tetap per ruangan', () => {
+    const v = withView([room('tidak_aktif', 30), room('aktif', 1, 'Pro 2')], was, 10)
+    const a = silenceAlarms(v)
+    expect(a).toHaveLength(1)
+    expect(a[0].key).toBe('hening-pro-1')
+    expect(a[0].level).toBe('kritis')
+    expect(a[0].text).toContain('Pro 1')
+    expect(silenceAlarms(withView([room('tidak_aktif', 45)], was, 10))[0].key).toBe('hening-pro-1')
   })
 })
 

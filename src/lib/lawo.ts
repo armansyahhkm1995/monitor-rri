@@ -61,10 +61,42 @@ export function parseStudios(json: unknown): StudioFeed {
   return { rooms, reason: str(json.reason), threshold: num(json.threshold), serverNowMs: now === null ? null : now * 1000 }
 }
 
-export function countByStatus(rooms: Room[]): Record<StudioStatus, number> {
-  const c: Record<StudioStatus, number> = { aktif: 0, tidak_aktif: 0, tidak_diketahui: 0 }
-  for (const r of rooms) c[r.status]++
+// ---------- Status empat tingkat (sama dengan build pertama) ----------
+// Aktif, Siaga, Perlu perhatian, Tidak terhubung. API Aldi hanya punya tiga status mentah dan tidak tahu
+// "channel aktif", jadi "pernah aktif" dicatat di browser sejak halaman dibuka.
+
+export type RoomView = 'aktif' | 'siaga' | 'perlu_perhatian' | 'tidak_terhubung'
+export interface ViewRoom extends Room {
+  view: RoomView
+}
+/** Lama hening (dtk) dari studio yang tadinya aktif sebelum jadi Perlu perhatian. Dugaan awal, perlu disepakati dengan teknisi RRI. */
+export const DEFAULT_SILENCE_SECONDS = 10
+
+function viewOf(room: Room, wasActive: boolean, silenceSeconds: number): RoomView {
+  if (room.status === 'tidak_diketahui') return 'tidak_terhubung'
+  if (room.status === 'aktif') return 'aktif'
+  if (!wasActive) return 'siaga'
+  return room.elapsedMs >= silenceSeconds * 1000 ? 'perlu_perhatian' : 'aktif'
+}
+
+export function withView(rooms: Room[], everActive: ReadonlySet<string>, silenceSeconds: number): ViewRoom[] {
+  return rooms.map((r) => ({ ...r, view: viewOf(r, everActive.has(r.id), silenceSeconds) }))
+}
+
+export function countByView(rooms: ViewRoom[]): Record<RoomView, number> {
+  const c: Record<RoomView, number> = { aktif: 0, siaga: 0, perlu_perhatian: 0, tidak_terhubung: 0 }
+  for (const r of rooms) c[r.view]++
   return c
+}
+
+export function silenceAlarms(rooms: ViewRoom[]): HealthAlarm[] {
+  return rooms
+    .filter((r) => r.view === 'perlu_perhatian')
+    .map((r) => ({
+      key: `hening-${r.id}`,
+      level: 'kritis' as const,
+      text: `${r.name}: tidak ada audio selama ${Math.round(r.elapsedMs / 1000)} dtk padahal sebelumnya aktif`,
+    }))
 }
 
 // ---------- Kesehatan perangkat (PoCo) ----------
