@@ -59,14 +59,14 @@ export function parseStudios(json: unknown): StudioFeed {
 }
 
 // ---------- Status empat tingkat (sama dengan build pertama) ----------
-// Aktif, Siaga, Perlu perhatian, Tidak terhubung. API Aldi hanya punya tiga status mentah dan tidak tahu
+// Aktif, Belum ada suara, Terputus, Tidak terbaca (nama di kode: aktif, siaga, perlu_perhatian, tidak_terhubung). API Aldi hanya punya tiga status mentah dan tidak tahu
 // "channel aktif", jadi "pernah aktif" dicatat di browser sejak halaman dibuka.
 
 export type RoomView = 'aktif' | 'siaga' | 'perlu_perhatian' | 'tidak_terhubung'
 export interface ViewRoom extends Room {
   view: RoomView
 }
-/** Lama hening (dtk) dari studio yang tadinya aktif sebelum jadi Perlu perhatian. Dugaan awal, perlu disepakati dengan teknisi RRI. */
+/** Lama hening (dtk) dari studio yang tadinya aktif sebelum jadi Terputus. Dugaan awal, perlu disepakati dengan teknisi RRI. */
 export const DEFAULT_SILENCE_SECONDS = 10
 
 function viewOf(room: Room, wasActive: boolean, silenceSeconds: number): RoomView {

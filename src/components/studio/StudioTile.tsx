@@ -36,7 +36,7 @@ export const StudioTile: React.FC<{ room: ViewRoom; stale: boolean; reason: stri
       <div className="text-base text-slate-600">
         {unknown ? (
           <>
-            Pembacaan tidak tersedia
+            {meta.hint}
             {reason && <span className="block text-sm text-slate-500 mt-0.5">{reason}</span>}
           </>
         ) : (

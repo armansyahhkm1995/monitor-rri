@@ -233,7 +233,7 @@ export const HealthPage: React.FC = () => {
   const temps = health.ports.map((p) => p.tempC).filter((t): t is number => t !== null)
   const maxT = temps.length ? Math.max(...temps) : null
   const critical = alarms.some((a) => a.level === 'kritis')
-  const overall = !health.online ? { label: 'Terputus', variant: 'destructive' as const } : critical ? { label: 'Ada gangguan', variant: 'destructive' as const } : alarms.length ? { label: 'Perlu perhatian', variant: 'warning' as const } : { label: 'Normal', variant: 'success' as const }
+  const overall = !health.online ? { label: 'Offline', variant: 'destructive' as const } : critical ? { label: 'Ada gangguan', variant: 'destructive' as const } : alarms.length ? { label: 'Ada peringatan', variant: 'warning' as const } : { label: 'Normal', variant: 'success' as const }
   const dash = (v: string) => v || '–'
 
   return (

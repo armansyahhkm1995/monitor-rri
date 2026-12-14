@@ -77,7 +77,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [failing, setFailing] = useState(false)
   const [lastUpdateMs, setLastUpdateMs] = useState<number | null>(null)
   const limits = DEFAULT_HEALTH_LIMITS
-  // Studio yang pernah aktif sejak halaman dibuka: syarat untuk status Perlu perhatian
+  // Studio yang pernah aktif sejak halaman dibuka: syarat untuk status Terputus
   const [everActive, setEverActive] = useState<ReadonlySet<string>>(new Set())
   const [events, setEvents] = useState<StatusEvent[]>(() => (IS_DEMO ? seedHistory(Date.now()) : []))
   const everActiveRef = useRef<ReadonlySet<string>>(new Set())
