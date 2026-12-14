@@ -132,8 +132,8 @@ export function overallStatus(i: { rooms: ViewRoom[] | null; pcAlarms: PcAlarm[]
   const problems: string[] = []
   const notes: string[] = []
   for (const r of i.rooms) {
-    if (r.view === 'perlu_perhatian') problems.push(`${r.name}: tidak ada audio`)
-    if (r.view === 'tidak_terhubung') notes.push(`${r.name}: pembacaan tidak tersedia`)
+    if (r.view === 'perlu_perhatian') problems.push(`${r.name}: terputus, tidak ada suara`)
+    if (r.view === 'tidak_terhubung') notes.push(`${r.name}: level tidak terbaca`)
   }
   for (const a of i.pcAlarms) {
     if (a.ok === false) problems.push(`Alarm Power Core: ${a.name}`)
@@ -143,7 +143,7 @@ export function overallStatus(i: { rooms: ViewRoom[] | null; pcAlarms: PcAlarm[]
 
   if (problems.length) return { level: 'masalah', title: 'Ada masalah', reasons: [...problems, ...notes] }
   if (notes.length) return { level: 'perhatian', title: 'Perlu diperhatikan', reasons: notes }
-  if (!i.rooms.some((r) => r.view === 'aktif')) return { level: 'siaga', title: 'Semua studio siaga', reasons: [] }
+  if (!i.rooms.some((r) => r.view === 'aktif')) return { level: 'siaga', title: 'Belum ada suara di semua studio', reasons: [] }
   return { level: 'aman', title: 'Siaran aman', reasons: [] }
 }
 

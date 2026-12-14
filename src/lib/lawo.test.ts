@@ -215,3 +215,10 @@ describe('newAlarms', () => {
     expect(recurred.some((x) => x.text.includes('NVRAM'))).toBe(true)
   })
 })
+
+describe('teks alarm hening', () => {
+  it('menyebut studio terputus dan lamanya tanpa suara', () => {
+    const [a] = silenceAlarms([{ id: 'pro-1', name: 'Pro 1', status: 'tidak_aktif', elapsedMs: 15_000, left: null, right: null, view: 'perlu_perhatian' }])
+    expect(a.text).toBe('Pro 1: terputus, tidak ada suara selama 15 dtk padahal sebelumnya bersuara')
+  })
+})

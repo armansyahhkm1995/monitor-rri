@@ -30,7 +30,7 @@ npm run build:live   # satu file dist/index.html, data langsung: untuk dipasang 
 npm test             # tes adapter data, pemutar data contoh, dan utilitas
 ```
 
-- **Skenario demo.** Tambahkan `?skenario=` pada alamat untuk melihat keadaan lain: `alarm` (PSU 2 gagal), `hening` (Pro 2 diam sesudah 20 detik, jadi Perlu perhatian sekitar 10 detik kemudian), `putus` (kiriman berhenti sesudah 20 detik: "menyambung ulang", lalu "data usang"), `buta` (VisTool tidak terbaca: Tidak terhubung), `malam` (semua studio Siaga).
+- **Skenario demo.** Tambahkan `?skenario=` pada alamat untuk melihat keadaan lain: `alarm` (PSU 2 gagal), `hening` (Pro 2 diam sesudah 20 detik, jadi Terputus sekitar 10 detik kemudian), `putus` (kiriman berhenti sesudah 20 detik: "menyambung ulang", lalu "data usang"), `buta` (VisTool tidak terbaca: Tidak terbaca), `malam` (semua studio Belum ada suara).
 - **Data contoh** (`src/mock/rekaman.json`, `src/mock/pantauan.ts`) adalah data **buatan** dengan bentuk yang sama dengan rekaman paket mock Aldi, diputar ulang di browser dengan logika yang sama dengan `mock.py`. Tidak berisi data asli perangkat RRI (rekaman asli bersifat internal, jangan dimasukkan ke repo publik). Nama jalur, rute, dan alamat sengaja dibuat umum (alamat memakai rentang dokumentasi 192.0.2.x), bukan salinan konfigurasi RRI. Di mode demo header menampilkan label "Data contoh". Skenario gangguan API Aldi (`hening`, `buta`, `offline`, `gangguan`) ada di mock Aldi asli (`python mock.py 8090`).
 - **Pemasangan:** server PoCo Monitor hanya melayani satu file HTML, jadi hasil build digabung (JS, CSS, gambar) ke `dist/index.html`. Gunakan hasil `npm run build:live`, lalu salin file itu menggantikan `poco-monitor/web/index.html`. Halaman `/vistool` milik Aldi tetap berjalan.
 
@@ -38,7 +38,7 @@ npm test             # tes adapter data, pemutar data contoh, dan utilitas
 
 Empat tab di atas:
 
-- **Studio**: ringkasan "Siaran aman / Perlu diperhatikan / Ada masalah / Data usang" yang menggabungkan studio, alarm Power Core, dan perangkat; jumlah Aktif, Siaga, Perlu perhatian, Tidak terhubung; kartu besar tiap studio (urutan paling butuh perhatian dulu) dengan loudness bus PGM 1 dan Aux 3; tombol Layar penuh untuk layar dinding (Esc untuk keluar, menampilkan juga ringkasan jalur transmisi).
+- **Studio**: ringkasan "Siaran aman / Perlu diperhatikan / Ada masalah / Data usang" yang menggabungkan studio, alarm Power Core, dan perangkat; jumlah Aktif, Belum ada suara, Terputus, Tidak terbaca (tiap status punya keterangan singkat); kartu besar tiap studio (urutan paling butuh perhatian dulu) dengan loudness bus PGM 1 dan Aux 3; tombol Layar penuh untuk layar dinding (Esc untuk keluar, menampilkan juga ringkasan jalur transmisi).
 - **Jalur Transmisi**: kartu "PPM TX (17 meter)" berisi meter L/R tiap jalur ke pemancar, DAB+, dan satelit; jalur hening dibuat redup. Di bawahnya rute sumber ke tujuan dibagi per router (Router: Pro 1, Pro 2, Pro 3, Pro 4, Lainnya) dengan pencarian, sumber yang tidak dikenali ditandai, dan ditutup kartu Alarm Power Core. Hanya untuk dilihat, tidak ada tombol yang mengubah rute.
 - **Kesehatan Perangkat**: alarm Power Core di atas, lalu ringkasan, tegangan/suhu/kipas, kartu I/O, sinkronisasi, port jaringan, port MADI, dan grafik suhu.
 - **Riwayat**: perubahan status studio, bisa dicari dan diunduh CSV. Di mode langsung dicatat sejak halaman dibuka.
@@ -51,20 +51,20 @@ Halaman login bergaya Aintelligence dan Edit Tool, dengan tombol Keluar (ikon di
 
 ## Aturan domain
 
-- Empat status studio, sama dengan build pertama: **Aktif**, **Siaga**, **Perlu perhatian**, **Tidak terhubung**; selalu ikon + teks + warna.
-  - API Aldi mengirim tiga status mentah (`aktif`, `tidak aktif`, `tidak diketahui`). Pemetaannya: `aktif` = Aktif; `tidak diketahui` = Tidak terhubung; `tidak aktif` = Siaga, kecuali studio yang **pernah aktif sejak halaman dibuka** dan kini tanpa audio **10 detik atau lebih**, itu Perlu perhatian (toast kritis). Hening yang lebih singkat dari 10 detik masih dianggap Aktif.
-  - Catatan: "pernah aktif" hanya diingat browser sejak halaman dibuka, karena API belum punya riwayat. Studio yang selesai siaran secara wajar juga akan menjadi Perlu perhatian sampai halaman dimuat ulang, sebelum ada jadwal siaran. Durasi 10 detik adalah dugaan awal (`DEFAULT_SILENCE_SECONDS`), perlu disepakati dengan teknisi RRI.
+- Empat status studio: **Aktif** (ada suara), **Belum ada suara** (terbaca normal, belum ada suara), **Terputus** (tadinya bersuara, kini hening) dan **Tidak terbaca** (level audio tidak bisa dibaca); selalu ikon + teks + warna. Nama di kode tetap `aktif`, `siaga`, `perlu_perhatian`, `tidak_terhubung`.
+  - API Aldi mengirim tiga status mentah (`aktif`, `tidak aktif`, `tidak diketahui`). Pemetaannya: `aktif` = Aktif; `tidak diketahui` = Tidak terbaca; `tidak aktif` = Belum ada suara, kecuali studio yang **pernah aktif sejak halaman dibuka** dan kini tanpa audio **10 detik atau lebih**, itu Terputus (toast kritis). Hening yang lebih singkat dari 10 detik masih dianggap Aktif.
+  - Catatan: "pernah aktif" hanya diingat browser sejak halaman dibuka, karena API belum punya riwayat. Studio yang selesai siaran secara wajar juga akan menjadi Terputus sampai halaman dimuat ulang, sebelum ada jadwal siaran. Durasi 10 detik adalah dugaan awal (`DEFAULT_SILENCE_SECONDS`), perlu disepakati dengan teknisi RRI.
 - "Aktif" berarti ada audio di atas ambang (termasuk siaran otomatis), bukan berarti ada orang di studio.
 - Level dB adalah **perkiraan** dari tinggi batang meter di VisTool, bukan nilai resmi.
 - Gangguan koneksi dibedakan: kurang dari 10 detik = "Menyambung ulang" (banner kuning, status tidak berubah); 10 detik atau lebih = "Data usang" (banner merah, angka diredupkan). Header menampilkan umur data.
 - Alarm Power Core yang gagal menjadi toast kritis dan membuat ringkasan "Ada masalah"; alarm yang "tidak pasti" hanya membuat "Perlu diperhatikan".
 - Jalur transmisi yang hening **tidak** dianggap masalah otomatis (sebagian memang tidak dipakai); hanya ditampilkan.
 - Hanya tiga ruangan yang studio (Pro 1, Pro 2, Pro 4). Jalur seperti Pro 3 atau Studio DAB adalah jalur transmisi, bukan studio.
-- Level yang tidak terbaca (Tidak terhubung) tidak pernah ditampilkan sebagai Siaga atau hening.
+- Level yang tidak terbaca (Tidak terbaca) tidak pernah ditampilkan sebagai Belum ada suara atau hening.
 
 ## Belum ada (menunggu data atau keputusan)
 
-Jadwal siaran per studio (supaya hening di luar jam siaran tidak menjadi Perlu perhatian), riwayat jangka panjang dari server (sekarang hanya sejak halaman dibuka di mode langsung), alarm di sisi server (sekarang dihitung di browser), login sungguhan, perbandingan level sepanjang rantai studio ke pemancar, korelasi fase, dan status ON AIR gabungan suara dan rute.
+Jadwal siaran per studio (supaya hening di luar jam siaran tidak menjadi Terputus), riwayat jangka panjang dari server (sekarang hanya sejak halaman dibuka di mode langsung), alarm di sisi server (sekarang dihitung di browser), login sungguhan, perbandingan level sepanjang rantai studio ke pemancar, korelasi fase, dan status ON AIR gabungan suara dan rute.
 
 ## Kredit gambar
 

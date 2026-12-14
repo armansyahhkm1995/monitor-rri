@@ -102,13 +102,13 @@ describe('overallStatus', () => {
   })
 
   it('siaga bila tidak ada studio yang aktif dan tidak ada masalah', () => {
-    expect(overallStatus({ ...base, rooms: [room({ view: 'siaga' })] })).toMatchObject({ level: 'siaga', title: 'Semua studio siaga' })
+    expect(overallStatus({ ...base, rooms: [room({ view: 'siaga' })] })).toMatchObject({ level: 'siaga', title: 'Belum ada suara di semua studio' })
   })
 
   it('masalah bila studio perlu perhatian, alarm Power Core gagal, atau alarm perangkat kritis', () => {
     const a = overallStatus({ ...base, rooms: [room({ view: 'perlu_perhatian', name: 'Pro 2' })] })
     expect(a).toMatchObject({ level: 'masalah', title: 'Ada masalah' })
-    expect(a.reasons).toContain('Pro 2: tidak ada audio')
+    expect(a.reasons).toContain('Pro 2: terputus, tidak ada suara')
     const b = overallStatus({ ...base, pcAlarms: [{ name: 'PSU 2', ok: false }] })
     expect(b.level).toBe('masalah')
     expect(b.reasons).toContain('Alarm Power Core: PSU 2')
@@ -128,7 +128,7 @@ describe('overallStatus', () => {
       rooms: [room({ view: 'tidak_terhubung', name: 'Pro 4' }), room({ view: 'perlu_perhatian', name: 'Pro 2' })],
     })
     expect(o.level).toBe('masalah')
-    expect(o.reasons[0]).toBe('Pro 2: tidak ada audio')
+    expect(o.reasons[0]).toBe('Pro 2: terputus, tidak ada suara')
   })
 
   it('data usang mengalahkan semuanya karena angka tidak bisa dipercaya', () => {

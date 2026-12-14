@@ -5,12 +5,12 @@ import type { RoomView } from '../../lib/lawo'
 
 export const STATUS_META: Record<
   RoomView,
-  { label: string; icon: React.ComponentType<{ className?: string }>; variant: 'secondary' | 'success' | 'warning' | 'destructive'; border: string }
+  { label: string; hint: string; durationLabel: string; icon: React.ComponentType<{ className?: string }>; variant: 'secondary' | 'success' | 'warning' | 'destructive'; border: string }
 > = {
-  aktif: { label: 'Aktif', icon: Radio, variant: 'success', border: 'border-emerald-300' },
-  siaga: { label: 'Siaga', icon: Circle, variant: 'secondary', border: 'border-slate-200/90' },
-  perlu_perhatian: { label: 'Perlu perhatian', icon: TriangleAlert, variant: 'destructive', border: 'border-rose-300' },
-  tidak_terhubung: { label: 'Tidak terhubung', icon: Unplug, variant: 'warning', border: 'border-amber-300' },
+  aktif: { label: 'Aktif', hint: 'Ada suara', durationLabel: 'Ada suara selama', icon: Radio, variant: 'success', border: 'border-emerald-300' },
+  siaga: { label: 'Belum ada suara', hint: 'Terbaca normal, belum ada suara', durationLabel: 'Belum ada suara selama', icon: Circle, variant: 'secondary', border: 'border-slate-200/90' },
+  perlu_perhatian: { label: 'Terputus', hint: 'Tadinya bersuara, kini hening', durationLabel: 'Terputus selama', icon: TriangleAlert, variant: 'destructive', border: 'border-rose-300' },
+  tidak_terhubung: { label: 'Tidak terbaca', hint: 'Level audio tidak bisa dibaca', durationLabel: 'Tidak terbaca', icon: Unplug, variant: 'warning', border: 'border-amber-300' },
 }
 
 // Ikon + teks + warna: status tidak hanya dibedakan lewat warna

@@ -102,7 +102,7 @@ export function silenceAlarms(rooms: ViewRoom[]): HealthAlarm[] {
     .map((r) => ({
       key: `hening-${r.id}`,
       level: 'kritis' as const,
-      text: `${r.name}: tidak ada audio selama ${Math.round(r.elapsedMs / 1000)} dtk padahal sebelumnya aktif`,
+      text: `${r.name}: terputus, tidak ada suara selama ${Math.round(r.elapsedMs / 1000)} dtk padahal sebelumnya bersuara`,
     }))
 }
 

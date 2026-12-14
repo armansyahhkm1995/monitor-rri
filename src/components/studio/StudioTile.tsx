@@ -30,7 +30,7 @@ export const StudioTile: React.FC<{ room: ViewRoom; stale: boolean; reason: stri
           Level tidak terbaca dari VisTool
         </div>
       ) : (
-        <LevelMeter left={room.left} right={room.right} frozen={stale} size="lg" emptyLabel={alert ? 'Hening' : 'Tidak ada audio'} />
+        <LevelMeter left={room.left} right={room.right} frozen={stale} size="lg" emptyLabel={alert ? 'Terputus: hening' : 'Belum ada suara'} />
       )}
 
       <div className="text-base text-slate-600">
@@ -41,7 +41,7 @@ export const StudioTile: React.FC<{ room: ViewRoom; stale: boolean; reason: stri
           </>
         ) : (
           <>
-            Selama <span className="font-bold text-slate-900 text-xl tabular-nums">{formatDuration(room.elapsedMs)}</span>
+            {meta.durationLabel} <span className="font-bold text-slate-900 text-xl tabular-nums">{formatDuration(room.elapsedMs)}</span>
           </>
         )}
       </div>

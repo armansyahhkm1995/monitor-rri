@@ -58,7 +58,10 @@ export const StudioPage: React.FC = () => {
               <div key={st} className="flex items-center gap-2.5 rounded-lg border border-slate-200 bg-white px-3 py-2">
                 <Icon className="w-4 h-4 text-slate-400 shrink-0" aria-hidden />
                 <span className="text-xl font-bold text-slate-900 tabular-nums leading-none">{feed ? counts[st] : '–'}</span>
-                <span className="text-xs font-medium text-slate-500">{m.label}</span>
+                <span className="leading-tight">
+                  <span className="block text-xs font-semibold text-slate-700">{m.label}</span>
+                  <span className="block text-[11px] text-slate-400">{m.hint}</span>
+                </span>
               </div>
             )
           })}
