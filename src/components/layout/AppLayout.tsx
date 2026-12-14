@@ -1,6 +1,7 @@
 import React from 'react'
 import { useApp } from '../../context/AppContext'
 import { Header } from './Header'
+import { Sidebar } from './Sidebar'
 import { SystemBanner } from '../common/SystemBanner'
 import { Toaster } from '../common/Toaster'
 import { StudioPage } from '../../pages/StudioPage'
@@ -19,7 +20,9 @@ export const AppLayout: React.FC = () => {
   const page = wall ? 'studio' : account ? resolvePage(account, currentPage) : null
 
   return (
-    <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-50 text-slate-900 font-sans antialiased">
+    <div className="flex h-screen w-screen overflow-hidden bg-slate-50 text-slate-900 font-sans antialiased">
+      {!wall && <Sidebar />}
+      <div className="flex flex-1 flex-col overflow-hidden min-w-0">
       {!wall && <Header />}
       <SystemBanner />
       <Toaster />
@@ -34,6 +37,7 @@ export const AppLayout: React.FC = () => {
           {page === null && <p className="py-16 text-center text-sm text-slate-500">Akun ini belum punya akses ke tab mana pun. Hubungi admin.</p>}
         </div>
       </main>
+      </div>
     </div>
   )
 }

@@ -40,6 +40,8 @@ interface AppContextType {
   /** Layar penuh untuk layar dinding: sembunyikan tab dan header */
   wall: boolean
   setWall: (on: boolean) => void
+  isMobileNavOpen: boolean
+  setIsMobileNavOpen: (open: boolean) => void
 
   /** null = belum ada respons pertama */
   feed: StudioFeed | null
@@ -71,6 +73,7 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const { can, pages } = useAuth()
   const [currentPage, setCurrentPage] = useState<AppPage>(() => pages[0] ?? 'studio')
   const [wall, setWall] = useState(false)
+  const [isMobileNavOpen, setIsMobileNavOpen] = useState(false)
 
   const [feed, setFeed] = useState<StudioFeed | null>(null)
   const [healthJson, setHealthJson] = useState<unknown>(null)
@@ -145,6 +148,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     setCurrentPage,
     wall,
     setWall,
+    isMobileNavOpen,
+    setIsMobileNavOpen,
     feed,
     rooms,
     appUp,

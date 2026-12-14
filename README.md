@@ -36,7 +36,7 @@ npm test             # tes adapter data, pemutar data contoh, dan utilitas
 
 ## Halaman
 
-Empat tab di atas (ditambah tab **Pengguna** khusus admin, lihat bagian Manajemen pengguna):
+Menu ada di sidebar kiri (laci di ponsel), seperti Aintelligence dan Edit Tool, dalam dua kategori: **MONITORING** (empat halaman di bawah) dan **ADMIN** (Manajemen Pengguna dan Notifikasi WhatsApp, khusus admin, lihat bagian Manajemen pengguna):
 
 - **Studio**: ringkasan "Siaran aman / Perlu diperhatikan / Ada masalah / Data usang" yang menggabungkan studio, alarm Power Core, dan perangkat; jumlah Aktif, Belum ada suara, Terputus, Tidak terbaca (tiap status punya keterangan singkat); kartu besar tiap studio (urutan paling butuh perhatian dulu) dengan loudness bus PGM 1 dan Aux 3; tombol Layar penuh untuk layar dinding (Esc untuk keluar, menampilkan juga ringkasan jalur transmisi).
 - **Jalur Transmisi**: kartu "PPM TX (17 meter)" berisi meter L/R tiap jalur ke pemancar, DAB+, dan satelit; jalur hening dibuat redup. Di bawahnya rute sumber ke tujuan dibagi per router (Router: Pro 1, Pro 2, Pro 3, Pro 4, Lainnya) dengan pencarian, sumber yang tidak dikenali ditandai, dan ditutup kartu Alarm Power Core. Hanya untuk dilihat, tidak ada tombol yang mengubah rute.
@@ -47,7 +47,7 @@ Peringatan MADI, suhu, NVRAM dan SD card tampil sebagai toast (batas tetap di ko
 
 ## Login
 
-Halaman login bergaya Aintelligence dan Edit Tool, dengan tombol Keluar (ikon di kanan jam "Diperbarui"). Ini **hanya tampilan**: akun demo ada di `src/lib/auth.ts` dan sesi disimpan di browser, jadi bukan pengamanan. Data baru diambil setelah masuk. Login sungguhan menunggu backend.
+Halaman login bergaya Aintelligence dan Edit Tool, dengan tombol Keluar di bawah sidebar. Ini **hanya tampilan**: akun demo ada di `src/lib/auth.ts` dan sesi disimpan di browser, jadi bukan pengamanan. Data baru diambil setelah masuk. Login sungguhan menunggu backend.
 
 ## Manajemen pengguna
 
