@@ -7,7 +7,6 @@ import { Input } from '../components/ui/input'
 import {
   addRecipient,
   ALL_JENIS,
-  buildMessage,
   DEFAULT_CONFIG,
   formatPhone,
   JENIS_GANGGUAN,
@@ -93,20 +92,6 @@ const Toggle: React.FC<{ checked: boolean; onChange: (v: boolean) => void; label
 
 const selectCls = 'h-10 px-3 text-sm bg-white border border-slate-200 rounded-lg text-slate-700 focus:outline-none focus:ring-2 focus:ring-[#0066FF] cursor-pointer'
 
-const PREVIEWS: { kind: Exclude<PesanKind, 'pengingat'>; label: string }[] = [
-  { kind: 'gangguan', label: 'Gangguan' },
-  { kind: 'pemulihan', label: 'Pemulihan' },
-  { kind: 'laporan', label: 'Laporan pagi' },
-]
-
-function sampleMessage(kind: PesanKind, reportTime: string): string {
-  const waktu = kind === 'laporan' ? reportTime : '14:57'
-  if (kind === 'laporan') return buildMessage('laporan', { waktu, ringkasan: 'Siaran aman. 6 dari 6 studio aktif, semua jalur transmisi bersuara, tidak ada alarm.' })
-  if (kind === 'pengingat') return buildMessage('pengingat', { jenis: 'madi', detail: 'MADI 3 (Studio 2): tidak ada sinyal', waktu, durasi: '10 menit' })
-  if (kind === 'pemulihan') return buildMessage('pemulihan', { jenis: 'madi', detail: 'MADI 3 (Studio 2) kembali normal', waktu: '15:10', durasi: '13 menit' })
-  return buildMessage('gangguan', { jenis: 'madi', detail: 'MADI 3 (Studio 2): tidak ada sinyal', waktu })
-}
-
 export const NotifikasiPage: React.FC = () => {
   const [config, setConfig] = useState<Config>(() => load(CONFIG_KEY, parseConfig, DEFAULT_CONFIG))
   const [sender, setSender] = useState<Sender>(() => load(SENDER_KEY, parseSender, { connected: true, number: DEMO_SENDER }))
@@ -114,7 +99,6 @@ export const NotifikasiPage: React.FC = () => {
   const [open, setOpen] = useState<string | null>(null)
   const [toDelete, setToDelete] = useState<Recipient | null>(null)
   const [confirmDetach, setConfirmDetach] = useState(false)
-  const [previewKind, setPreviewKind] = useState<Exclude<PesanKind, 'pengingat'>>('gangguan')
   const [testTo, setTestTo] = useState('')
   const [pairing, setPairing] = useState('')
   const [pairError, setPairError] = useState<string | null>(null)
@@ -146,7 +130,7 @@ export const NotifikasiPage: React.FC = () => {
 
   const sendTest = () => {
     if (!selectedTest || !sender.connected) return
-    setLog((l) => [{ id: Date.now(), ms: Date.now(), to: selectedTest.name, kind: previewKind, ok: true }, ...l].slice(0, 20))
+    setLog((l) => [{ id: Date.now(), ms: Date.now(), to: selectedTest.name, kind: 'gangguan' as const, ok: true }, ...l].slice(0, 20))
   }
 
   const connect = (e: React.FormEvent) => {
@@ -355,31 +339,11 @@ export const NotifikasiPage: React.FC = () => {
         </form>
       </Card>
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-        <Card className="p-5 space-y-4">
-          <h2 className="text-sm font-bold text-slate-900">Pratinjau pesan</h2>
-          <div role="tablist" aria-label="Jenis pesan" className="flex gap-1.5">
-            {PREVIEWS.map((p) => (
-              <button
-                key={p.kind}
-                role="tab"
-                aria-selected={previewKind === p.kind}
-                onClick={() => setPreviewKind(p.kind)}
-                className={`px-3 py-1.5 rounded-full text-xs font-medium cursor-pointer border ${previewKind === p.kind ? 'bg-[#1866EF] border-[#1866EF] text-white' : 'bg-white border-slate-200 text-slate-600'}`}
-              >
-                {p.label}
-              </button>
-            ))}
-          </div>
-          <div className="rounded-xl bg-[#ECE5DD] p-4">
-            <div className="max-w-sm rounded-lg rounded-tl-none bg-white px-3 py-2 text-sm text-slate-800 shadow-sm" style={{ whiteSpace: 'pre-line' }}>
-              {sampleMessage(previewKind, config.reportTime)
-                .split(/(\*[^*]+\*)/)
-                .map((part, i) => (part.startsWith('*') && part.endsWith('*') && part.length > 2 ? <strong key={i}>{part.slice(1, -1)}</strong> : part))}
-            </div>
-          </div>
+      <Card className="p-5 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+          <h2 className="text-sm font-bold text-slate-900">Riwayat pengiriman</h2>
           <div className="flex flex-col sm:flex-row gap-2 sm:items-center">
-            <select aria-label="Kirim tes ke" className={`${selectCls} sm:flex-1`} value={selectedTest?.id ?? ''} onChange={(e) => setTestTo(e.target.value)} disabled={config.recipients.length === 0}>
+            <select aria-label="Kirim tes ke" className={`${selectCls} sm:w-56`} value={selectedTest?.id ?? ''} onChange={(e) => setTestTo(e.target.value)} disabled={config.recipients.length === 0}>
               {config.recipients.length === 0 && <option value="">Belum ada penerima</option>}
               {config.recipients.map((r) => (
                 <option key={r.id} value={r.id}>
@@ -387,34 +351,29 @@ export const NotifikasiPage: React.FC = () => {
                 </option>
               ))}
             </select>
-            <Button variant="outline" onClick={sendTest} disabled={!selectedTest || !sender.connected}>
+            <Button variant="outline" size="sm" className="h-10" onClick={sendTest} disabled={!selectedTest || !sender.connected}>
               Kirim pesan tes
             </Button>
           </div>
-          <p className="text-xs text-slate-500">Pesan tes hanya dikirim ke satu penerima yang dipilih, dengan isi contoh seperti di atas.</p>
-        </Card>
-
-        <Card className="p-5 space-y-3">
-          <h2 className="text-sm font-bold text-slate-900">Riwayat pengiriman</h2>
-          {log.length === 0 ? (
-            <p className="py-6 text-center text-sm text-slate-500">Belum ada pesan terkirim.</p>
-          ) : (
-            <ul className="divide-y divide-slate-100">
-              {log.slice(0, 8).map((e) => (
-                <li key={e.id} className="py-2 flex items-center justify-between gap-3 text-xs">
-                  <div className="min-w-0">
-                    <p className="text-slate-800 font-medium truncate">{e.to}</p>
-                    <p className="text-slate-500">
-                      {formatClock(e.ms)} WIB · {KIND_LABEL[e.kind]} (tes)
-                    </p>
-                  </div>
-                  <Badge variant={e.ok ? 'success' : 'destructive'}>{e.ok ? 'Terkirim' : 'Gagal'}</Badge>
-                </li>
-              ))}
-            </ul>
-          )}
-        </Card>
-      </div>
+        </div>
+        {log.length === 0 ? (
+          <p className="py-6 text-center text-sm text-slate-500">Belum ada pesan terkirim.</p>
+        ) : (
+          <ul className="divide-y divide-slate-100">
+            {log.slice(0, 8).map((e) => (
+              <li key={e.id} className="py-2 flex items-center justify-between gap-3 text-xs">
+                <div className="min-w-0">
+                  <p className="text-slate-800 font-medium truncate">{e.to}</p>
+                  <p className="text-slate-500">
+                    {formatClock(e.ms)} WIB · {KIND_LABEL[e.kind]} (tes)
+                  </p>
+                </div>
+                <Badge variant={e.ok ? 'success' : 'destructive'}>{e.ok ? 'Terkirim' : 'Gagal'}</Badge>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
 
       {toDelete && (
         <Dialog title="Hapus penerima?" onClose={() => setToDelete(null)} confirmLabel="Hapus" onConfirm={() => { setConfig((c) => removeRecipient(c, toDelete.id)); setToDelete(null) }}>
