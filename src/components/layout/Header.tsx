@@ -1,6 +1,7 @@
 import React from 'react'
 import { LogOut } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
+import { useAuth } from '../../context/AuthContext'
 import { formatClock } from '../../lib/utils'
 import type { AppPage } from '../../types'
 import rriLogo from '../../assets/rri-logo.svg'
@@ -13,7 +14,8 @@ const TABS: { id: AppPage; label: string; short: string }[] = [
 ]
 
 export const Header: React.FC = () => {
-  const { currentPage, setCurrentPage, lastUpdateMs, nowMs, connection, alarms, pantauan, logout } = useApp()
+  const { currentPage, setCurrentPage, lastUpdateMs, nowMs, connection, alarms, pantauan } = useApp()
+  const { logout } = useAuth()
   const alarmCount = alarms.length + (pantauan?.alarms.filter((a) => a.ok === false).length ?? 0)
   const ageSec = lastUpdateMs ? Math.max(0, Math.round((nowMs - lastUpdateMs) / 1000)) : null
   return (

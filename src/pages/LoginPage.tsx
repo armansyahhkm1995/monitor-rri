@@ -1,11 +1,11 @@
 import React, { useState } from 'react'
 import { Eye, EyeOff, AlertCircle } from 'lucide-react'
-import { useApp } from '../context/AppContext'
+import { useAuth } from '../context/AuthContext'
 import rriLogo from '../assets/rri-logo.svg'
 import loginHero from '../assets/login-hero.jpg'
 
 export const LoginPage: React.FC = () => {
-  const { login } = useApp()
+  const { login } = useAuth()
   const [identifier, setIdentifier] = useState('')
   const [password, setPassword] = useState('')
   const [showPassword, setShowPassword] = useState(false)
