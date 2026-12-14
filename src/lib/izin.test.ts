@@ -33,11 +33,12 @@ describe('hasPermission', () => {
 })
 
 describe('allowedPages dan resolvePage', () => {
-  it('admin melihat empat tab ditambah Pengguna', () => {
-    expect(allowedPages(admin)).toEqual(['studio', 'transmisi', 'kesehatan', 'riwayat', 'pengguna'])
+  it('admin melihat empat tab ditambah Pengguna dan Notifikasi', () => {
+    expect(allowedPages(admin)).toEqual(['studio', 'transmisi', 'kesehatan', 'riwayat', 'pengguna', 'notifikasi'])
   })
-  it('user hanya tab yang izin lihat-nya aktif, tanpa Pengguna', () => {
+  it('user hanya tab yang izin lihat-nya aktif, tanpa Pengguna dan Notifikasi', () => {
     expect(allowedPages(user(['riwayat.lihat', 'studio.lihat']))).toEqual(['studio', 'riwayat'])
+    expect(resolvePage(user(['studio.lihat']), 'notifikasi')).toBe('studio')
   })
   it('resolvePage memakai tab diminta bila boleh, kalau tidak tab pertama yang boleh', () => {
     const u = user(['transmisi.lihat', 'riwayat.lihat'])

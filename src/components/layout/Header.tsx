@@ -13,6 +13,7 @@ const TABS: { id: AppPage; label: string; short: string }[] = [
   { id: 'kesehatan', label: 'Kesehatan Perangkat', short: 'Kesehatan' },
   { id: 'riwayat', label: 'Riwayat', short: 'Riwayat' },
   { id: 'pengguna', label: 'Pengguna', short: 'Pengguna' },
+  { id: 'notifikasi', label: 'Notifikasi', short: 'Notifikasi' },
 ]
 
 export const Header: React.FC = () => {

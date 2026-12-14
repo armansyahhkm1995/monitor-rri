@@ -8,6 +8,7 @@ import { TransmisiPage } from '../../pages/TransmisiPage'
 import { HealthPage } from '../../pages/HealthPage'
 import { RiwayatPage } from '../../pages/RiwayatPage'
 import { PenggunaPage } from '../../pages/PenggunaPage'
+import { NotifikasiPage } from '../../pages/NotifikasiPage'
 import { useAuth } from '../../context/AuthContext'
 import { resolvePage } from '../../lib/izin'
 
@@ -29,6 +30,7 @@ export const AppLayout: React.FC = () => {
           {page === 'kesehatan' && <HealthPage />}
           {page === 'riwayat' && <RiwayatPage />}
           {page === 'pengguna' && <PenggunaPage />}
+          {page === 'notifikasi' && <NotifikasiPage />}
           {page === null && <p className="py-16 text-center text-sm text-slate-500">Akun ini belum punya akses ke tab mana pun. Hubungi admin.</p>}
         </div>
       </main>
