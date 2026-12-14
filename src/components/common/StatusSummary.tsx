@@ -20,8 +20,8 @@ export const StatusSummary: React.FC<{ overall: Overall }> = ({ overall }) => {
   const shown = overall.reasons.slice(0, MAX_REASONS)
   const more = overall.reasons.length - shown.length
   return (
-    <Card role="status" aria-live="polite" className={`flex items-start gap-3.5 border-2 px-4 py-3.5 sm:px-5 sm:py-4 ${m.box}`}>
-      <Icon className={`mt-0.5 h-7 w-7 shrink-0 ${m.icon_}`} aria-hidden />
+    <Card role="status" aria-live="polite" className={`flex items-center gap-3.5 border-2 px-4 py-3.5 sm:px-5 sm:py-4 ${m.box}`}>
+      <Icon className={`h-7 w-7 shrink-0 ${m.icon_}`} aria-hidden />
       <div className="min-w-0">
         <p className={`text-lg sm:text-xl font-bold leading-tight ${m.title}`}>{overall.title}</p>
         {shown.length > 0 && (
