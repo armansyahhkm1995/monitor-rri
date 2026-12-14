@@ -6,6 +6,7 @@ import { StudioTile } from '../components/studio/StudioTile'
 import { StatusSummary } from '../components/common/StatusSummary'
 import { STATUS_META } from '../components/studio/StatusBadge'
 import { useApp } from '../context/AppContext'
+import { useAuth } from '../context/AuthContext'
 import { countByView, sortByUrgency, type RoomView } from '../lib/lawo'
 import { busesOf, splitLines } from '../lib/pantauan'
 
@@ -13,6 +14,10 @@ const SUMMARY: RoomView[] = ['aktif', 'siaga', 'perlu_perhatian', 'tidak_terhubu
 
 export const StudioPage: React.FC = () => {
   const { feed, rooms, appUp, wall, setWall, overall, pantauan } = useApp()
+  const { can } = useAuth()
+  const showSummary = can('studio.ringkasan')
+  const showCards = can('studio.kartu')
+  const showLoudness = can('studio.loudness')
   const counts = countByView(rooms)
   const sorted = useMemo(() => sortByUrgency(rooms), [rooms])
   const stale = !appUp
@@ -47,9 +52,10 @@ export const StudioPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
-      <StatusSummary overall={overall} />
+      {showSummary && <StatusSummary overall={overall} />}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
+        {showSummary ? (
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full sm:w-auto sm:flex-1 min-w-0">
           {SUMMARY.map((st) => {
             const m = STATUS_META[st]
@@ -66,6 +72,9 @@ export const StudioPage: React.FC = () => {
             )
           })}
         </div>
+        ) : (
+          <div />
+        )}
         {wall ? (
           <Button variant="outline" size="sm" onClick={exitWall}>
             <X className="w-3.5 h-3.5 mr-1.5" /> Keluar (Esc)
@@ -77,7 +86,7 @@ export const StudioPage: React.FC = () => {
         )}
       </div>
 
-      {feed === null ? (
+      {!showCards ? null : feed === null ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5" aria-busy="true">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-56 rounded-2xl border border-slate-200 bg-white animate-pulse" />
@@ -92,12 +101,12 @@ export const StudioPage: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {sorted.map((r) => (
-            <StudioTile key={r.id} room={r} stale={stale} reason={feed.reason} buses={busesOf(pantauan?.meters ?? [], r.id)} />
+            <StudioTile key={r.id} room={r} stale={stale} reason={feed.reason} buses={showLoudness ? busesOf(pantauan?.meters ?? [], r.id) : []} />
           ))}
         </div>
       )}
 
-      {wall && lines && (
+      {wall && lines && can('transmisi.ppm') && (
         <Card className="p-4">
           <h2 className="text-sm font-bold text-slate-900 mb-2.5">
             Jalur transmisi · {lines.audio.length} bersuara, {lines.quiet.length} tidak ada audio

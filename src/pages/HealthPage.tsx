@@ -1,6 +1,7 @@
 import React, { useState } from 'react'
 import { Card } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
+import { useAuth } from '../context/AuthContext'
 import { useApp } from '../context/AppContext'
 import type { Health, PortKind } from '../lib/lawo'
 import { formatClock } from '../lib/utils'
@@ -171,10 +172,11 @@ const SimpleTable: React.FC<{ head: string[]; rows: React.ReactNode[][]; empty: 
   </div>
 )
 
-const PerangkatSections: React.FC<{ p: Perangkat }> = ({ p }) => {
+const PerangkatSections: React.FC<{ p: Perangkat; showHardware: boolean; showNetwork: boolean }> = ({ p, showHardware, showNetwork }) => {
   const yn = (v: boolean) => (v ? 'Ya' : 'Tidak')
   return (
     <>
+      {showHardware && (
       <Card className="p-5">
         <h2 className="text-sm font-bold text-slate-900 mb-3">Tegangan, suhu, dan kipas</h2>
         <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2">
@@ -190,8 +192,10 @@ const PerangkatSections: React.FC<{ p: Perangkat }> = ({ p }) => {
         </div>
         <p className="mt-3 text-xs text-slate-500">Perangkat tidak memberi batas normal untuk nilai ini, jadi tidak ada penilaian otomatis.</p>
       </Card>
+      )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div className={`grid grid-cols-1 gap-4 ${showHardware && showNetwork ? 'lg:grid-cols-2' : ''}`}>
+        {showHardware && (
         <Card className="p-5">
           <h2 className="text-sm font-bold text-slate-900 mb-3">Kartu I/O</h2>
           <SimpleTable
@@ -200,6 +204,8 @@ const PerangkatSections: React.FC<{ p: Perangkat }> = ({ p }) => {
             rows={p.cards.map((c) => [c.slot, c.name, c.tempC === null ? '–' : `${c.tempC} °C`, c.firmware || '–'])}
           />
         </Card>
+        )}
+        {showNetwork && (
         <Card className="p-5">
           <h2 className="text-sm font-bold text-slate-900 mb-3">Sinkronisasi{p.clock?.rate ? ` · ${p.clock.rate}` : ''}</h2>
           <SimpleTable
@@ -208,8 +214,10 @@ const PerangkatSections: React.FC<{ p: Perangkat }> = ({ p }) => {
             rows={(p.clock?.sources ?? []).map((s) => [s.name, yn(s.enabled), yn(s.detected), s.active ? <Badge key="a" variant="success">Dipakai</Badge> : '–'])}
           />
         </Card>
+        )}
       </div>
 
+      {showNetwork && (
       <Card className="p-5">
         <h2 className="text-sm font-bold text-slate-900 mb-3">Port jaringan</h2>
         <SimpleTable
@@ -218,12 +226,18 @@ const PerangkatSections: React.FC<{ p: Perangkat }> = ({ p }) => {
           rows={p.network.map((n) => [n.port, n.address || '–', n.up ? <Badge key="u" variant="success">Tersambung</Badge> : <Badge key="d" variant="outline">Putus</Badge>, n.speed || '–'])}
         />
       </Card>
+      )}
     </>
   )
 }
 
 export const HealthPage: React.FC = () => {
   const { health, alarms, limits, pantauan, perangkat } = useApp()
+  const { can } = useAuth()
+  const showSummary = can('kesehatan.ringkasan')
+  const showMadi = can('kesehatan.madi')
+  const showHardware = can('kesehatan.perangkat')
+  const showNetwork = can('kesehatan.jaringan')
 
   if (health === null)
     return <Card className="p-10 text-center text-sm text-slate-500">Menunggu data perangkat dari PoCo Monitor…</Card>
@@ -243,12 +257,12 @@ export const HealthPage: React.FC = () => {
           <h1 className="text-xl sm:text-2xl font-bold text-[#1866EF] tracking-tight">Kesehatan Perangkat</h1>
           <p className="text-sm text-slate-500 mt-1">{health.title || 'Lawo Power Core'}</p>
         </div>
-        <Badge variant={overall.variant}>{overall.label}</Badge>
+        {showSummary && <Badge variant={overall.variant}>{overall.label}</Badge>}
       </div>
 
-      {pantauan && pantauan.alarms.length > 0 && <PcAlarmGrid alarms={pantauan.alarms} />}
+      {can('transmisi.alarm_pc') && pantauan && pantauan.alarms.length > 0 && <PcAlarmGrid alarms={pantauan.alarms} />}
 
-      {alarms.length > 0 && (
+      {showSummary && alarms.length > 0 && (
         <div className="space-y-2">
           {alarms.map((a, i) => (
             <div key={i} role="alert" className={`rounded-lg border-l-4 px-3 py-2 text-xs ${a.level === 'kritis' ? 'border-rose-500 bg-rose-50 text-rose-800' : 'border-amber-400 bg-amber-50 text-amber-800'}`}>
@@ -258,6 +272,7 @@ export const HealthPage: React.FC = () => {
         </div>
       )}
 
+      {showSummary && (
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
         <Tile label="Port MADI normal" value={used.length ? `${good.length} / ${used.length}` : '–'} tone={good.length < used.length ? 'text-rose-600' : 'text-slate-900'} />
         <Tile label="Suhu MADI tertinggi" value={maxT === null ? '–' : `${maxT} °C`} tone={maxT !== null && maxT >= limits.tempC ? 'text-rose-600' : 'text-slate-900'}>
@@ -270,13 +285,16 @@ export const HealthPage: React.FC = () => {
           <FreeBar pct={health.sdFreePct} min={limits.sdMin} />
         </Tile>
       </div>
-
-      {perangkat ? (
-        <PerangkatSections p={perangkat} />
-      ) : (
-        <Card className="p-5 text-xs text-slate-500">Tegangan, suhu, kipas, kartu I/O, dan port jaringan belum tersedia dari sumber data ini.</Card>
       )}
 
+      {(showHardware || showNetwork) &&
+        (perangkat ? (
+          <PerangkatSections p={perangkat} showHardware={showHardware} showNetwork={showNetwork} />
+        ) : (
+          <Card className="p-5 text-xs text-slate-500">Tegangan, suhu, kipas, kartu I/O, dan port jaringan belum tersedia dari sumber data ini.</Card>
+        ))}
+
+      {showMadi && (
       <Card className="p-5">
         <h2 className="text-sm font-bold text-slate-900 mb-3">Port MADI</h2>
         <div className="overflow-x-auto">
@@ -313,12 +331,17 @@ export const HealthPage: React.FC = () => {
         </div>
       </Card>
 
+      )}
+
+      {showMadi && (
       <Card className="p-5">
         <h2 className="text-sm font-bold text-slate-900 mb-3">Suhu modul MADI (°C)</h2>
         <TempChart history={health.history} limit={limits.tempC} />
       </Card>
+      )}
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div className={`grid grid-cols-1 gap-4 ${showHardware && showNetwork ? 'md:grid-cols-2' : ''}`}>
+        {showHardware && (
         <Card className="p-5">
           <h2 className="text-sm font-bold text-slate-900 mb-3">Perangkat dan pemantauan</h2>
           <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-xs">
@@ -326,6 +349,8 @@ export const HealthPage: React.FC = () => {
             <dt className="text-slate-400">Pengambilan data</dt><dd className="text-slate-700">{health.fetchOk} berhasil, {health.fetchFail} gagal</dd>
           </dl>
         </Card>
+        )}
+        {showNetwork && (
         <Card className="p-5">
           <h2 className="text-sm font-bold text-slate-900 mb-3">Jaringan dan sinkronisasi</h2>
           <dl className="grid grid-cols-[max-content_1fr] gap-x-6 gap-y-2 text-xs">
@@ -336,6 +361,7 @@ export const HealthPage: React.FC = () => {
             <dd className="text-slate-700">{health.ptp ? `Selisih ${dash(health.ptp.diff)}, koreksi ${dash(health.ptp.correction)}` : 'Tidak aktif atau tidak ada data'}</dd>
           </dl>
         </Card>
+        )}
       </div>
 
     </div>

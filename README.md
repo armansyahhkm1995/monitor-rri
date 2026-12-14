@@ -36,7 +36,7 @@ npm test             # tes adapter data, pemutar data contoh, dan utilitas
 
 ## Halaman
 
-Empat tab di atas:
+Empat tab di atas (ditambah tab **Pengguna** khusus admin, lihat bagian Manajemen pengguna):
 
 - **Studio**: ringkasan "Siaran aman / Perlu diperhatikan / Ada masalah / Data usang" yang menggabungkan studio, alarm Power Core, dan perangkat; jumlah Aktif, Belum ada suara, Terputus, Tidak terbaca (tiap status punya keterangan singkat); kartu besar tiap studio (urutan paling butuh perhatian dulu) dengan loudness bus PGM 1 dan Aux 3; tombol Layar penuh untuk layar dinding (Esc untuk keluar, menampilkan juga ringkasan jalur transmisi).
 - **Jalur Transmisi**: kartu "PPM TX (17 meter)" berisi meter L/R tiap jalur ke pemancar, DAB+, dan satelit; jalur hening dibuat redup. Di bawahnya rute sumber ke tujuan dibagi per router (Router: Pro 1, Pro 2, Pro 3, Pro 4, Lainnya) dengan pencarian, sumber yang tidak dikenali ditandai, dan ditutup kartu Alarm Power Core. Hanya untuk dilihat, tidak ada tombol yang mengubah rute.
@@ -48,6 +48,21 @@ Peringatan MADI, suhu, NVRAM dan SD card tampil sebagai toast (batas tetap di ko
 ## Login
 
 Halaman login bergaya Aintelligence dan Edit Tool, dengan tombol Keluar (ikon di kanan jam "Diperbarui"). Ini **hanya tampilan**: akun demo ada di `src/lib/auth.ts` dan sesi disimpan di browser, jadi bukan pengamanan. Data baru diambil setelah masuk. Login sungguhan menunggu backend.
+
+## Manajemen pengguna
+
+Tab **Pengguna** (hanya admin) untuk menambah, mengubah, menonaktifkan, dan menghapus akun, dengan pencarian, filter peran dan status, serta paginasi seperti Aintelligence dan Edit Tool.
+
+- Dua peran: **Administrator** (semua izin, tidak bisa dikurangi) dan **Pengguna biasa** (izin dicentang admin).
+- 15 izin per tab dan blok. Tab hanya tampil bila izin "Lihat tab"-nya aktif; izin blok tanpa izin lihat tab dibuang. Pengguna baru mulai dengan semua izin.
+  - Studio: lihat tab, ringkasan status, kartu studio, loudness.
+  - Jalur Transmisi: lihat tab, PPM TX, rute sumber ke tujuan, Alarm Power Core.
+  - Kesehatan Perangkat: lihat tab, ringkasan dan alarm, MADI dan grafik suhu, tegangan/suhu/kipas/kartu I/O, jaringan dan sinkronisasi (alamat IP).
+  - Riwayat: lihat tab, unduh CSV.
+- Tombol Layar penuh tidak memakai izin; semua pengguna bisa memakainya.
+- Banner ringkasan dan toast alarm hanya menghitung area yang boleh dilihat pengguna itu.
+- Pengaman: tidak bisa menghapus, menonaktifkan, atau menurunkan peran akun sendiri, dan harus selalu ada minimal satu admin aktif.
+- Akun demo: admin (semua izin) dan satu pengguna biasa (Studio dan Riwayat). Data akun disimpan di browser (`monitor.accounts`) dengan kata sandi terbuka, jadi izin ini **hanya mengatur tampilan, bukan pengamanan**. Dengan backend, aturan yang sama harus dicek di server.
 
 ## Aturan domain
 

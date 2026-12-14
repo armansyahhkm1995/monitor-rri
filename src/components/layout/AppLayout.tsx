@@ -7,10 +7,15 @@ import { StudioPage } from '../../pages/StudioPage'
 import { TransmisiPage } from '../../pages/TransmisiPage'
 import { HealthPage } from '../../pages/HealthPage'
 import { RiwayatPage } from '../../pages/RiwayatPage'
+import { PenggunaPage } from '../../pages/PenggunaPage'
+import { useAuth } from '../../context/AuthContext'
+import { resolvePage } from '../../lib/izin'
 
 export const AppLayout: React.FC = () => {
   const { currentPage, wall } = useApp()
-  const page = wall ? 'studio' : currentPage
+  const { account } = useAuth()
+  // Tab yang tidak (atau tidak lagi) diizinkan diganti tab pertama yang boleh
+  const page = wall ? 'studio' : account ? resolvePage(account, currentPage) : null
 
   return (
     <div className="flex h-screen w-screen flex-col overflow-hidden bg-slate-50 text-slate-900 font-sans antialiased">
@@ -23,6 +28,8 @@ export const AppLayout: React.FC = () => {
           {page === 'transmisi' && <TransmisiPage />}
           {page === 'kesehatan' && <HealthPage />}
           {page === 'riwayat' && <RiwayatPage />}
+          {page === 'pengguna' && <PenggunaPage />}
+          {page === null && <p className="py-16 text-center text-sm text-slate-500">Akun ini belum punya akses ke tab mana pun. Hubungi admin.</p>}
         </div>
       </main>
     </div>

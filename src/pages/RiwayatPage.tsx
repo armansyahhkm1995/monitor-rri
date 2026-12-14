@@ -6,6 +6,7 @@ import { Card } from '../components/ui/card'
 import { Input } from '../components/ui/input'
 import { TablePagination } from '../components/common/TablePagination'
 import { useApp } from '../context/AppContext'
+import { useAuth } from '../context/AuthContext'
 import { IS_DEMO } from '../lib/sumber'
 import { downloadCsv, paginate } from '../lib/csv'
 import { eventsCsv, filterEvents } from '../lib/riwayat'
@@ -14,6 +15,7 @@ import { formatDateTime } from '../lib/utils'
 
 export const RiwayatPage: React.FC = () => {
   const { events } = useApp()
+  const { can } = useAuth()
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
@@ -29,9 +31,11 @@ export const RiwayatPage: React.FC = () => {
             {IS_DEMO ? 'Data contoh: satu malam dengan studio tutup siaran dan gangguan baca.' : 'Dicatat sejak halaman ini dibuka. Riwayat jangka panjang belum tersedia dari sumber data ini.'}
           </p>
         </div>
+        {can('riwayat.unduh') && (
         <Button variant="outline" size="sm" disabled={filtered.length === 0} onClick={() => downloadCsv('riwayat-status-studio.csv', eventsCsv(filtered))}>
           <Download className="w-3.5 h-3.5 mr-1.5" /> Unduh CSV
         </Button>
+        )}
       </div>
 
       <Card className="p-5">

@@ -7,16 +7,18 @@ import type { AppPage } from '../../types'
 import rriLogo from '../../assets/rri-logo.svg'
 
 const TABS: { id: AppPage; label: string; short: string }[] = [
+  // Urutan tetap; hanya tab yang boleh dilihat yang ditampilkan
   { id: 'studio', label: 'Studio', short: 'Studio' },
   { id: 'transmisi', label: 'Jalur Transmisi', short: 'Jalur' },
   { id: 'kesehatan', label: 'Kesehatan Perangkat', short: 'Kesehatan' },
   { id: 'riwayat', label: 'Riwayat', short: 'Riwayat' },
+  { id: 'pengguna', label: 'Pengguna', short: 'Pengguna' },
 ]
 
 export const Header: React.FC = () => {
   const { currentPage, setCurrentPage, lastUpdateMs, nowMs, connection, alarms, pantauan } = useApp()
-  const { logout } = useAuth()
-  const alarmCount = alarms.length + (pantauan?.alarms.filter((a) => a.ok === false).length ?? 0)
+  const { logout, pages, can } = useAuth()
+  const alarmCount = (can('kesehatan.ringkasan') ? alarms.length : 0) + (can('transmisi.alarm_pc') ? (pantauan?.alarms.filter((a) => a.ok === false).length ?? 0) : 0)
   const ageSec = lastUpdateMs ? Math.max(0, Math.round((nowMs - lastUpdateMs) / 1000)) : null
   return (
     <header className="bg-white border-b border-slate-200 select-none shrink-0">
@@ -44,7 +46,7 @@ export const Header: React.FC = () => {
         </div>
       </div>
       <nav aria-label="Menu utama" className="px-2 sm:px-5 flex gap-1 overflow-x-auto sm:justify-center">
-        {TABS.map((t) => {
+        {TABS.filter((t) => pages.includes(t.id)).map((t) => {
           const active = currentPage === t.id
           return (
             <button

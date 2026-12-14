@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useMemo, useRef, useState } from 'react'
 import type { AppPage } from '../types'
+import { useAuth } from './AuthContext'
 import {
   DEFAULT_HEALTH_LIMITS,
   healthAlarms,
@@ -67,7 +68,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const [startedMs] = useState(() => Date.now())
   const fetchJson = useMemo(() => createFetchJson(startedMs), [startedMs])
   const nowMs = useClock()
-  const [currentPage, setCurrentPage] = useState<AppPage>('studio')
+  const { can, pages } = useAuth()
+  const [currentPage, setCurrentPage] = useState<AppPage>(() => pages[0] ?? 'studio')
   const [wall, setWall] = useState(false)
 
   const [feed, setFeed] = useState<StudioFeed | null>(null)
@@ -117,12 +119,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   const rooms = useMemo(() => withView(feed?.rooms ?? [], everActive, DEFAULT_SILENCE_SECONDS), [feed, everActive])
   const hening = useMemo(() => silenceAlarms(rooms), [rooms])
   const pcAlerts = useMemo(() => pcAlarmAlerts(pantauan?.alarms ?? []), [pantauan])
+  // Ringkasan dan toast hanya menghitung area yang boleh dilihat pengguna ini
+  const seesStudio = can('studio.ringkasan') || can('studio.kartu')
+  const seesPcAlarms = can('transmisi.alarm_pc')
+  const seesDeviceAlarms = can('kesehatan.ringkasan')
   const overall = useMemo(
-    () => overallStatus({ rooms: feed ? rooms : null, pcAlarms: pantauan?.alarms ?? [], deviceAlarms: alarms, connection }),
-    [feed, rooms, pantauan, alarms, connection],
+    () =>
+      overallStatus({
+        rooms: feed ? rooms : null,
+        pcAlarms: seesPcAlarms ? (pantauan?.alarms ?? []) : [],
+        deviceAlarms: seesDeviceAlarms ? alarms : [],
+        connection,
+      }),
+    [feed, rooms, pantauan, alarms, connection, seesPcAlarms, seesDeviceAlarms],
   )
 
-  const alertAlarms = useMemo(() => [...hening, ...pcAlerts, ...alarms], [hening, pcAlerts, alarms])
+  const alertAlarms = useMemo(
+    () => [...(seesStudio ? hening : []), ...(seesPcAlarms ? pcAlerts : []), ...(seesDeviceAlarms ? alarms : [])],
+    [hening, pcAlerts, alarms, seesStudio, seesPcAlarms, seesDeviceAlarms],
+  )
   const { toasts, dismissToast } = useAlarmToasts(alertAlarms, nowMs)
 
   const value: AppContextType = {

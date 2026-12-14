@@ -6,6 +6,7 @@ import { Input } from '../components/ui/input'
 import { PpmTile } from '../components/studio/PpmTile'
 import { PcAlarmGrid } from '../components/common/PcAlarmGrid'
 import { useApp } from '../context/AppContext'
+import { useAuth } from '../context/AuthContext'
 import { filterRoutes, groupRoutes, splitLines } from '../lib/pantauan'
 
 const Unavailable: React.FC<{ what: string }> = ({ what }) => (
@@ -14,6 +15,7 @@ const Unavailable: React.FC<{ what: string }> = ({ what }) => (
 
 export const TransmisiPage: React.FC = () => {
   const { pantauan, appUp } = useApp()
+  const { can } = useAuth()
   const [query, setQuery] = useState('')
   const groups = useMemo(() => groupRoutes(filterRoutes(pantauan?.routes ?? [], query)), [pantauan, query])
 
@@ -32,6 +34,7 @@ export const TransmisiPage: React.FC = () => {
         <p className="text-sm text-slate-500 mt-1">Level audio jalur ke pemancar, DAB+, dan satelit, serta rute sumber ke tujuan. Hanya untuk dilihat.</p>
       </div>
 
+      {can('transmisi.ppm') && (
       <Card className="p-5">
         <div className="flex flex-wrap items-center justify-between gap-2 mb-3">
           <h2 className="text-sm font-bold text-slate-900">PPM TX ({lines.length} meter)</h2>
@@ -46,7 +49,9 @@ export const TransmisiPage: React.FC = () => {
           ))}
         </div>
       </Card>
+      )}
 
+      {can('transmisi.rute') && (
       <section aria-label="Rute sumber ke tujuan" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-slate-500">
@@ -87,8 +92,9 @@ export const TransmisiPage: React.FC = () => {
           ))}
         </div>
       </section>
+      )}
 
-      {pantauan.alarms.length > 0 && <PcAlarmGrid alarms={pantauan.alarms} />}
+      {can('transmisi.alarm_pc') && pantauan.alarms.length > 0 && <PcAlarmGrid alarms={pantauan.alarms} />}
     </div>
   )
 }
