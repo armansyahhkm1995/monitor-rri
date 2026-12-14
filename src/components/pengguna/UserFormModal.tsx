@@ -1,5 +1,5 @@
 import React, { useState } from 'react'
-import { Edit3, Eye, EyeOff, UserPlus, X } from 'lucide-react'
+import { Eye, EyeOff, X } from 'lucide-react'
 import { Input } from '../ui/input'
 import { Button } from '../ui/button'
 import type { Account, AccountInput } from '../../lib/auth'
@@ -45,12 +45,7 @@ export const UserFormModal: React.FC<Props> = ({ editing, onSave, onClose }) => 
     <div role="dialog" aria-modal="true" aria-label={editing ? 'Edit Pengguna' : 'Tambah Pengguna Baru'} className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
       <div className="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[92vh] flex flex-col overflow-hidden">
         <div className="px-6 py-4 border-b border-slate-100 flex items-center justify-between shrink-0">
-          <div className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
-              {editing ? <Edit3 className="w-4 h-4" /> : <UserPlus className="w-4 h-4" />}
-            </div>
-            <h2 className="text-base font-bold text-slate-900">{editing ? 'Edit Pengguna' : 'Tambah Pengguna Baru'}</h2>
-          </div>
+          <h2 className="text-base font-bold text-slate-900">{editing ? 'Edit Pengguna' : 'Tambah Pengguna Baru'}</h2>
           <button type="button" onClick={onClose} aria-label="Tutup" className="text-slate-400 hover:text-slate-600 p-1 rounded-md cursor-pointer">
             <X className="w-4 h-4" />
           </button>

@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react'
-import { Edit3, Search, Trash2, UserPlus } from 'lucide-react'
+import { Edit3, Search, Trash2 } from 'lucide-react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Card } from '../components/ui/card'
@@ -50,7 +50,7 @@ export const PenggunaPage: React.FC = () => {
           <p className="text-sm text-slate-500 mt-1">Tambah, ubah, dan nonaktifkan akun, serta atur tab dan blok yang boleh dilihat tiap pengguna.</p>
         </div>
         <Button size="sm" onClick={() => setEditing(null)}>
-          <UserPlus className="w-4 h-4 mr-1.5" /> Tambah Pengguna Baru
+          Tambah Pengguna Baru
         </Button>
       </div>
 
@@ -104,7 +104,59 @@ export const PenggunaPage: React.FC = () => {
           </p>
         )}
 
-        <div className="overflow-x-auto">
+        {/* Ponsel: kartu per pengguna, sama seperti Edit Tool */}
+        <div className="sm:hidden -mx-5 border-t border-slate-200 divide-y divide-slate-100">
+          {items.length === 0 && <p className="py-10 text-center text-sm text-slate-500">Tidak ada pengguna yang cocok.</p>}
+          {items.map((a) => {
+            const isSelf = a.id === account?.id
+            return (
+              <div key={a.id} className="p-4 space-y-3">
+                <div className="flex items-start gap-3">
+                  <div className="w-9 h-9 rounded-full bg-slate-100 text-slate-700 font-bold text-xs flex items-center justify-center shrink-0" aria-hidden>
+                    {a.name.charAt(0)}
+                  </div>
+                  <div className="min-w-0">
+                    <p className="font-semibold text-slate-900 text-sm">
+                      {a.name} {isSelf && <span className="font-normal text-slate-500">(Anda)</span>}
+                    </p>
+                    <p className="text-xs text-slate-500 mt-0.5 break-all">{[a.email, a.nip].filter(Boolean).join(' | ')}</p>
+                  </div>
+                </div>
+                <div className="flex items-center justify-between gap-3">
+                  <Badge variant={a.role === 'admin' ? 'default' : 'secondary'} className="whitespace-nowrap">
+                    {a.role === 'admin' ? 'Administrator' : 'Pengguna biasa'}
+                  </Badge>
+                  <span className="text-xs text-slate-500">{a.role === 'admin' ? 'Semua izin' : `${a.permissions.length} dari ${ALL_PERMISSIONS.length} izin`}</span>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={a.active}
+                    aria-label={`${a.active ? 'Nonaktifkan' : 'Aktifkan'} ${a.name}`}
+                    onClick={() => setNotice(setUserActive(a.id, !a.active))}
+                    className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${a.active ? 'bg-[#1866EF]' : 'bg-slate-200'}`}
+                  >
+                    <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition ${a.active ? 'translate-x-5' : 'translate-x-0'}`} />
+                  </button>
+                  <span className={`text-xs font-medium ${a.active ? 'text-emerald-600' : 'text-slate-400'}`}>{a.active ? 'Aktif' : 'Nonaktif'}</span>
+                </div>
+                <div className="space-y-2">
+                  <button type="button" onClick={() => setEditing(a)} className="w-full px-3 py-2 rounded-lg border border-slate-200 text-slate-700 text-xs font-semibold cursor-pointer">
+                    Ubah Pengguna
+                  </button>
+                  {!isSelf && (
+                    <button type="button" onClick={() => setToDelete(a)} className="w-full px-3 py-2 rounded-lg border border-red-200 text-red-500 text-xs font-semibold cursor-pointer">
+                      Hapus Pengguna
+                    </button>
+                  )}
+                </div>
+              </div>
+            )
+          })}
+        </div>
+
+        <div className="hidden sm:block overflow-x-auto">
           <table className="w-full text-xs min-w-[640px]">
             <thead>
               <tr className="text-left text-slate-400">
