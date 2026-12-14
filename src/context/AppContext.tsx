@@ -20,6 +20,7 @@ import { connectionState, type Connection } from '../lib/koneksi'
 import { overallStatus, parsePantauan, pcAlarmAlerts, type Overall, type Pantauan } from '../lib/pantauan'
 import { parsePerangkat, type Perangkat } from '../lib/perangkat'
 import { diffStatuses, type StatusEvent } from '../lib/riwayat'
+import { DEMO_ACCOUNTS, findAccount } from '../lib/auth'
 import { applyStudio, isDown, parseSkenario, type Skenario } from '../lib/skenario'
 import { pantauanAt, perangkatAt, seedHistory } from '../mock/pantauan'
 import rekaman from '../mock/rekaman.json'
@@ -31,7 +32,17 @@ const API = (import.meta.env.VITE_API_BASE as string | undefined) ?? ''
 // Data langsung dari API PoCo Monitor hanya dengan mode "live": `npm run dev:live` atau `npm run build:live`.
 export const IS_DEMO = import.meta.env.MODE !== 'live'
 export const SKENARIO: Skenario = IS_DEMO ? parseSkenario(typeof location === 'undefined' ? '' : location.search) : 'normal'
-const BEGAN = Date.now()
+// Titik awal skenario demo dan hitungan umur data; diatur ulang saat masuk agar skenario mulai dari login
+let BEGAN = Date.now()
+const AUTH_KEY = 'monitor.auth'
+const savedAccount = (): string | null => {
+  try {
+    const id = localStorage.getItem(AUTH_KEY)
+    return DEMO_ACCOUNTS.some((a) => a.id === id) ? id : null
+  } catch {
+    return null
+  }
+}
 
 async function getJson(path: string): Promise<unknown> {
   if (IS_DEMO) {
@@ -56,12 +67,13 @@ async function getJson(path: string): Promise<unknown> {
 }
 
 // Polling berantai: permintaan berikutnya baru dijadwalkan setelah yang sebelumnya selesai
-function usePolling(path: string, ms: number, onOk: (json: unknown) => void, onFail: () => void) {
+function usePolling(path: string, ms: number, onOk: (json: unknown) => void, onFail: () => void, enabled: boolean) {
   const cb = useRef({ onOk, onFail })
   useEffect(() => {
     cb.current = { onOk, onFail }
   })
   useEffect(() => {
+    if (!enabled) return
     let alive = true
     let timer: ReturnType<typeof setTimeout> | undefined
     const tick = async () => {
@@ -78,7 +90,7 @@ function usePolling(path: string, ms: number, onOk: (json: unknown) => void, onF
       alive = false
       if (timer) clearTimeout(timer)
     }
-  }, [path, ms])
+  }, [path, ms, enabled])
 }
 
 export interface Toast {
@@ -88,6 +100,11 @@ export interface Toast {
 }
 
 interface AppContextType {
+  isAuthenticated: boolean
+  userName: string
+  /** false bila NIP/email atau kata sandi tidak cocok */
+  login: (identity: string, password: string) => boolean
+  logout: () => void
   currentPage: AppPage
   setCurrentPage: (page: AppPage) => void
   /** Layar penuh untuk layar dinding: sembunyikan tab dan header */
@@ -117,8 +134,12 @@ interface AppContextType {
 const AppContext = createContext<AppContextType | undefined>(undefined)
 
 export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
+  const [accountId, setAccountId] = useState<string | null>(savedAccount)
+  const [startedMs, setStartedMs] = useState(BEGAN)
   const [currentPage, setPage] = useState<AppPage>('studio')
   const [wall, setWall] = useState(false)
+  const isAuthenticated = accountId !== null
+  const userName = DEMO_ACCOUNTS.find((a) => a.id === accountId)?.name ?? ''
 
   const [feed, setFeed] = useState<StudioFeed | null>(null)
   const [healthJson, setHealthJson] = useState<unknown>(null)
@@ -159,13 +180,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
       setFailing(false)
     },
     () => setFailing(true),
+    isAuthenticated,
   )
-  usePolling('/api/data', 3000, setHealthJson, () => undefined)
+  usePolling('/api/data', 3000, setHealthJson, () => undefined, isAuthenticated)
   // Sumber data live (API PoCo Monitor) belum punya dua jalur ini: gagal berarti "tidak tersedia", bukan gangguan
-  usePolling('/api/pantauan', IS_DEMO ? 1000 : 10000, (j) => setPantauan(parsePantauan(j)), () => setPantauan(null))
-  usePolling('/api/perangkat', IS_DEMO ? 3000 : 10000, (j) => setPerangkat(parsePerangkat(j)), () => setPerangkat(null))
+  usePolling('/api/pantauan', IS_DEMO ? 1000 : 10000, (j) => setPantauan(parsePantauan(j)), () => setPantauan(null), isAuthenticated)
+  usePolling('/api/perangkat', IS_DEMO ? 3000 : 10000, (j) => setPerangkat(parsePerangkat(j)), () => setPerangkat(null), isAuthenticated)
 
-  const connection = connectionState({ failing, lastOkMs: lastUpdateMs, startedMs: BEGAN, nowMs })
+  const connection = connectionState({ failing, lastOkMs: lastUpdateMs, startedMs, nowMs })
   const appUp = connection !== 'usang'
 
   const health = useMemo(() => (healthJson === null ? null : parseHealth(healthJson, limits)), [healthJson, limits])
@@ -191,9 +213,50 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   }, [hening, pcAlerts, alarms])
   const dismissToast = useCallback((id: number) => setToasts((cur) => cur.filter((t) => t.id !== id)), [])
 
+  const login = (identity: string, password: string) => {
+    const a = findAccount(DEMO_ACCOUNTS, identity, password)
+    if (!a) return false
+    BEGAN = Date.now()
+    setStartedMs(BEGAN)
+    try {
+      localStorage.setItem(AUTH_KEY, a.id)
+    } catch {
+      // penyimpanan tidak tersedia: sesi hanya berlaku sampai halaman dimuat ulang
+    }
+    setPage('studio')
+    setAccountId(a.id)
+    return true
+  }
+  const logout = () => {
+    try {
+      localStorage.removeItem(AUTH_KEY)
+    } catch {
+      // abaikan
+    }
+    setWall(false)
+    setPage('studio')
+    setAccountId(null)
+    // Keadaan sesi sebelumnya tidak dibawa ke login berikutnya
+    setFeed(null)
+    setPantauan(null)
+    setPerangkat(null)
+    setHealthJson(null)
+    setFailing(false)
+    setLastUpdateMs(null)
+    setToasts([])
+    activeKeys.current = new Set()
+    lastStatus.current = new Map()
+    setEverActive(new Set())
+    setEvents(IS_DEMO ? seedHistory(Date.now()) : [])
+  }
+
   const setCurrentPage = useCallback((page: AppPage) => setPage(page), [])
 
   const value: AppContextType = {
+    isAuthenticated,
+    userName,
+    login,
+    logout,
     currentPage,
     setCurrentPage,
     wall,

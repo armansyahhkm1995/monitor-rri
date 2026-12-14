@@ -4,21 +4,22 @@ import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Card } from '../components/ui/card'
 import { Input } from '../components/ui/input'
+import { TablePagination } from '../components/common/TablePagination'
 import { useApp, IS_DEMO } from '../context/AppContext'
 import { downloadCsv, paginate } from '../lib/csv'
 import { eventsCsv, filterEvents, STATUS_LABEL } from '../lib/riwayat'
 import type { StudioStatus } from '../lib/lawo'
 import { formatDateTime } from '../lib/utils'
 
-const PAGE_SIZE = 10
 const VARIANT: Record<StudioStatus, 'success' | 'outline' | 'warning'> = { aktif: 'success', tidak_aktif: 'outline', tidak_diketahui: 'warning' }
 
 export const RiwayatPage: React.FC = () => {
   const { events } = useApp()
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
+  const [pageSize, setPageSize] = useState(10)
   const filtered = useMemo(() => filterEvents(events, query), [events, query])
-  const { items, page: current, pages } = paginate(filtered, page, PAGE_SIZE)
+  const { items, page: current } = paginate(filtered, page, pageSize)
 
   return (
     <div className="space-y-6">
@@ -68,22 +69,23 @@ export const RiwayatPage: React.FC = () => {
                 <tr key={`${e.tMs}-${e.studio}`} className="text-slate-700">
                   <td className="py-2 pr-4 tabular-nums whitespace-nowrap">{formatDateTime(e.tMs)}</td>
                   <td className="py-2 pr-4 font-medium text-slate-900">{e.studio}</td>
-                  <td className="py-2"><Badge variant={VARIANT[e.status]}>{STATUS_LABEL[e.status]}</Badge></td>
+                  <td className="py-2"><Badge variant={VARIANT[e.status]} className="whitespace-nowrap">{STATUS_LABEL[e.status]}</Badge></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
 
-        <div className="mt-4 flex flex-wrap items-center justify-between gap-3 text-xs text-slate-500">
-          <span>
-            {filtered.length} data · halaman {current} dari {pages}
-          </span>
-          <div className="flex gap-2">
-            <Button variant="outline" size="sm" disabled={current <= 1} onClick={() => setPage(current - 1)}>Sebelumnya</Button>
-            <Button variant="outline" size="sm" disabled={current >= pages} onClick={() => setPage(current + 1)}>Berikutnya</Button>
-          </div>
-        </div>
+        <TablePagination
+          currentPage={current}
+          totalItems={filtered.length}
+          pageSize={pageSize}
+          onPageChange={setPage}
+          onPageSizeChange={(n) => {
+            setPageSize(n)
+            setPage(1)
+          }}
+        />
       </Card>
     </div>
   )

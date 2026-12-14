@@ -45,6 +45,10 @@ Empat tab di atas:
 
 Peringatan MADI, suhu, NVRAM dan SD card tampil sebagai toast (batas tetap di kode: 60 °C dan 10%, perlu dikonfirmasi teknisi RRI).
 
+## Login
+
+Halaman login bergaya Aintelligence dan Edit Tool, dengan tombol Keluar (ikon di kanan jam "Diperbarui"). Ini **hanya tampilan**: akun demo ada di `src/lib/auth.ts` dan sesi disimpan di browser, jadi bukan pengamanan. Data baru diambil setelah masuk. Login sungguhan menunggu backend.
+
 ## Aturan domain
 
 - Empat status studio, sama dengan build pertama: **Aktif**, **Siaga**, **Perlu perhatian**, **Tidak terhubung**; selalu ikon + teks + warna.
@@ -60,4 +64,4 @@ Peringatan MADI, suhu, NVRAM dan SD card tampil sebagai toast (batas tetap di ko
 
 ## Belum ada (menunggu data atau keputusan)
 
-Jadwal siaran per studio (supaya hening di luar jam siaran tidak menjadi Perlu perhatian), riwayat jangka panjang dari server (sekarang hanya sejak halaman dibuka di mode langsung), alarm di sisi server (sekarang dihitung di browser), login, perbandingan level sepanjang rantai studio ke pemancar, korelasi fase, dan status ON AIR gabungan suara dan rute.
+Jadwal siaran per studio (supaya hening di luar jam siaran tidak menjadi Perlu perhatian), riwayat jangka panjang dari server (sekarang hanya sejak halaman dibuka di mode langsung), alarm di sisi server (sekarang dihitung di browser), login sungguhan, perbandingan level sepanjang rantai studio ke pemancar, korelasi fase, dan status ON AIR gabungan suara dan rute.

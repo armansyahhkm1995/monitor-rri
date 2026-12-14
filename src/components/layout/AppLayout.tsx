@@ -7,9 +7,11 @@ import { StudioPage } from '../../pages/StudioPage'
 import { TransmisiPage } from '../../pages/TransmisiPage'
 import { HealthPage } from '../../pages/HealthPage'
 import { RiwayatPage } from '../../pages/RiwayatPage'
+import { LoginPage } from '../../pages/LoginPage'
 
 export const AppLayout: React.FC = () => {
-  const { currentPage, wall } = useApp()
+  const { currentPage, wall, isAuthenticated } = useApp()
+  if (!isAuthenticated) return <LoginPage />
   const page = wall ? 'studio' : currentPage
 
   return (
