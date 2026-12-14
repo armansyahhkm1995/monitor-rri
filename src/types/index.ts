@@ -1,1 +1,1 @@
-export type AppPage = 'studio' | 'kesehatan'
+export type AppPage = 'studio' | 'transmisi' | 'kesehatan' | 'riwayat'

@@ -21,10 +21,7 @@ export interface StudioFeed {
   serverNowMs: number | null
 }
 
-type Obj = Record<string, unknown>
-const isObj = (x: unknown): x is Obj => typeof x === 'object' && x !== null && !Array.isArray(x)
-const num = (x: unknown): number | null => (typeof x === 'number' && Number.isFinite(x) ? x : null)
-const str = (x: unknown): string => (typeof x === 'string' ? x : '')
+import { isObj, num, str, type Obj } from './guard'
 
 export const slug = (name: string) =>
   name

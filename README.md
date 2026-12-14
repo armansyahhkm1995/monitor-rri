@@ -6,8 +6,12 @@ Tampilan web (React + Tailwind, gaya Aintelligence dan Edit Tool) yang membaca *
 
 | API (aplikasi PoCo Monitor) | Dipakai untuk |
 |---|---|
-| `GET /api/studio` (tiap 1 detik) | Status dan level tiap ruangan: Dashboard, Mode Wall, Detail |
+| `GET /api/studio` (tiap 1 detik) | Status dan level tiap studio |
 | `GET /api/data` (tiap 3 detik) | Kesehatan perangkat PoCo: port MADI, suhu, NVRAM, SD card, jaringan |
+| `GET /api/pantauan` (kontrak yang diharapkan tampilan) | Meter bus studio dan jalur transmisi (dB, LUFS), rute sumber ke tujuan, alarm Power Core |
+| `GET /api/perangkat` (kontrak yang diharapkan tampilan) | Tegangan, suhu, kipas, kartu I/O, clock, port jaringan |
+
+Dua API terakhir **belum ada di API Aldi**; sumbernya adalah halaman PANTAUAN VisTool dan web Power Core yang dibaca oleh backend terpisah. Bila gagal (404), tampilan menampilkan "belum tersedia dari sumber data ini" dan tidak menganggapnya gangguan. Bentuk JSON-nya ada di `src/lib/pantauan.ts` dan `src/lib/perangkat.ts` (dengan tes), dan data contohnya di `src/mock/pantauan.ts`.
 
 Kontrak `/api/studio`: `{ reason, threshold, now, studios: [{ name, status, since, level }] }`. Status: `aktif`, `tidak aktif`, `tidak diketahui`. Waktu dalam detik (epoch). Status yang tidak dikenal dianggap "tidak diketahui".
 
@@ -26,12 +30,20 @@ npm run build:live   # satu file dist/index.html, data langsung: untuk dipasang 
 npm test             # tes adapter data, pemutar data contoh, dan utilitas
 ```
 
-- **Data contoh** (`src/mock/rekaman.json`) adalah data **buatan** dengan bentuk yang sama dengan rekaman paket mock Aldi, diputar ulang di browser dengan logika yang sama dengan `mock.py`. Tidak berisi data asli perangkat RRI (rekaman asli bersifat internal, jangan dimasukkan ke repo publik). Di mode demo header menampilkan label "Data contoh". Skenario gangguan (`hening`, `buta`, `offline`, `gangguan`) hanya ada di mock Aldi asli (`python mock.py 8090`).
+- **Skenario demo.** Tambahkan `?skenario=` pada alamat untuk melihat keadaan lain: `alarm` (PSU 2 gagal), `hening` (Pro 2 diam sesudah 20 detik, jadi Perlu perhatian sekitar 10 detik kemudian), `putus` (kiriman berhenti sesudah 20 detik: "menyambung ulang", lalu "data usang"), `buta` (VisTool tidak terbaca: Tidak terhubung), `malam` (semua studio Siaga).
+- **Data contoh** (`src/mock/rekaman.json`, `src/mock/pantauan.ts`) adalah data **buatan** dengan bentuk yang sama dengan rekaman paket mock Aldi, diputar ulang di browser dengan logika yang sama dengan `mock.py`. Tidak berisi data asli perangkat RRI (rekaman asli bersifat internal, jangan dimasukkan ke repo publik). Nama jalur, rute, dan alamat sengaja dibuat umum (alamat memakai rentang dokumentasi 192.0.2.x), bukan salinan konfigurasi RRI. Di mode demo header menampilkan label "Data contoh". Skenario gangguan API Aldi (`hening`, `buta`, `offline`, `gangguan`) ada di mock Aldi asli (`python mock.py 8090`).
 - **Pemasangan:** server PoCo Monitor hanya melayani satu file HTML, jadi hasil build digabung (JS, CSS, gambar) ke `dist/index.html`. Gunakan hasil `npm run build:live`, lalu salin file itu menggantikan `poco-monitor/web/index.html`. Halaman `/vistool` milik Aldi tetap berjalan.
 
 ## Halaman
 
-Dua tab di atas: **Studio** (kartu besar tiap ruangan, diurutkan dari yang paling butuh perhatian; ringkasan jumlah Aktif, Siaga, Perlu perhatian, Tidak terhubung di bawah tab; tombol Layar penuh untuk layar dinding, Esc untuk keluar) dan **Kesehatan Perangkat**. Peringatan MADI, suhu, NVRAM dan SD card tampil sebagai toast (batas tetap di kode: 60 °C dan 10%, perlu dikonfirmasi teknisi RRI).
+Empat tab di atas:
+
+- **Studio**: ringkasan "Siaran aman / Perlu diperhatikan / Ada masalah / Data usang" yang menggabungkan studio, alarm Power Core, dan perangkat; jumlah Aktif, Siaga, Perlu perhatian, Tidak terhubung; kartu besar tiap studio (urutan paling butuh perhatian dulu) dengan loudness bus PGM 1 dan Aux 3; tombol Layar penuh untuk layar dinding (Esc untuk keluar, menampilkan juga ringkasan jalur transmisi).
+- **Jalur Transmisi**: level jalur ke pemancar, DAB+, dan satelit, dikelompokkan; jalur yang tidak ada audio dibuat redup. Di bawahnya tabel rute sumber ke tujuan dengan pencarian, dan sumber yang tidak dikenali ditandai. Hanya untuk dilihat, tidak ada tombol yang mengubah rute.
+- **Kesehatan Perangkat**: alarm Power Core di atas, lalu ringkasan, tegangan/suhu/kipas, kartu I/O, sinkronisasi, port jaringan, port MADI, dan grafik suhu.
+- **Riwayat**: perubahan status studio, bisa dicari dan diunduh CSV. Di mode langsung dicatat sejak halaman dibuka.
+
+Peringatan MADI, suhu, NVRAM dan SD card tampil sebagai toast (batas tetap di kode: 60 °C dan 10%, perlu dikonfirmasi teknisi RRI).
 
 ## Aturan domain
 
@@ -40,9 +52,12 @@ Dua tab di atas: **Studio** (kartu besar tiap ruangan, diurutkan dari yang palin
   - Catatan: "pernah aktif" hanya diingat browser sejak halaman dibuka, karena API belum punya riwayat. Studio yang selesai siaran secara wajar juga akan menjadi Perlu perhatian sampai halaman dimuat ulang, sebelum ada jadwal siaran. Durasi 10 detik adalah dugaan awal (`DEFAULT_SILENCE_SECONDS`), perlu disepakati dengan teknisi RRI.
 - "Aktif" berarti ada audio di atas ambang (termasuk siaran otomatis), bukan berarti ada orang di studio.
 - Level dB adalah **perkiraan** dari tinggi batang meter di VisTool, bukan nilai resmi.
-- Bila aplikasi PoCo Monitor tidak menjawab, data tetap tampil tetapi diberi tanda "Data usang" dan banner merah.
+- Gangguan koneksi dibedakan: kurang dari 10 detik = "Menyambung ulang" (banner kuning, status tidak berubah); 10 detik atau lebih = "Data usang" (banner merah, angka diredupkan). Header menampilkan umur data.
+- Alarm Power Core yang gagal menjadi toast kritis dan membuat ringkasan "Ada masalah"; alarm yang "tidak pasti" hanya membuat "Perlu diperhatikan".
+- Jalur transmisi yang hening **tidak** dianggap masalah otomatis (sebagian memang tidak dipakai); hanya ditampilkan.
+- Hanya tiga ruangan yang studio (Pro 1, Pro 2, Pro 4). Jalur seperti Pro 3 atau Studio DAB adalah jalur transmisi, bukan studio.
 - Level yang tidak terbaca (Tidak terhubung) tidak pernah ditampilkan sebagai Siaga atau hening.
 
 ## Belum ada (menunggu data atau keputusan)
 
-Riwayat status studio (API belum menyediakan), alarm di sisi server (alarm sekarang dihitung di browser), login, riwayat routing sumber ke saluran Pro 1/2/4, dan jalur pancar (halaman TRANSMITTER VisTool).
+Jadwal siaran per studio (supaya hening di luar jam siaran tidak menjadi Perlu perhatian), riwayat jangka panjang dari server (sekarang hanya sejak halaman dibuka di mode langsung), alarm di sisi server (sekarang dihitung di browser), login, perbandingan level sepanjang rantai studio ke pemancar, korelasi fase, dan status ON AIR gabungan suara dan rute.

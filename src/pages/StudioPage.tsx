@@ -3,17 +3,20 @@ import { Maximize2, Radio, X } from 'lucide-react'
 import { Button } from '../components/ui/button'
 import { Card } from '../components/ui/card'
 import { StudioTile } from '../components/studio/StudioTile'
+import { StatusSummary } from '../components/common/StatusSummary'
 import { STATUS_META } from '../components/studio/StatusBadge'
 import { useApp } from '../context/AppContext'
 import { countByView, sortByUrgency, type RoomView } from '../lib/lawo'
+import { busesOf, splitLines } from '../lib/pantauan'
 
 const SUMMARY: RoomView[] = ['aktif', 'siaga', 'perlu_perhatian', 'tidak_terhubung']
 
 export const StudioPage: React.FC = () => {
-  const { feed, rooms, appUp, wall, setWall } = useApp()
+  const { feed, rooms, appUp, wall, setWall, overall, pantauan } = useApp()
   const counts = countByView(rooms)
   const sorted = useMemo(() => sortByUrgency(rooms), [rooms])
   const stale = !appUp
+  const lines = pantauan ? splitLines(pantauan.meters) : null
 
   // Esc keluar dari layar penuh; peramban juga keluar dari layar penuh sendiri dengan Esc
   useEffect(() => {
@@ -44,6 +47,8 @@ export const StudioPage: React.FC = () => {
 
   return (
     <div className="space-y-4">
+      <StatusSummary overall={overall} />
+
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 w-full sm:w-auto sm:flex-1 min-w-0">
           {SUMMARY.map((st) => {
@@ -82,11 +87,29 @@ export const StudioPage: React.FC = () => {
           <p className="mt-1 text-xs text-slate-500">Aplikasi PoCo Monitor belum mengirim daftar ruangan.</p>
         </Card>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-5">
+        <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {sorted.map((r) => (
-            <StudioTile key={r.id} room={r} stale={stale} reason={feed.reason} />
+            <StudioTile key={r.id} room={r} stale={stale} reason={feed.reason} buses={busesOf(pantauan?.meters ?? [], r.id)} />
           ))}
         </div>
+      )}
+
+      {wall && lines && (
+        <Card className="p-4">
+          <h2 className="text-sm font-bold text-slate-900 mb-2.5">
+            Jalur transmisi · {lines.audio.length} bersuara, {lines.quiet.length} tidak ada audio
+          </h2>
+          <ul className="flex flex-wrap gap-1.5">
+            {[...lines.audio, ...lines.quiet].map((m) => {
+              const quiet = lines.quiet.includes(m)
+              return (
+                <li key={m.name} className={`rounded-full border px-2.5 py-1 text-xs ${quiet ? 'border-dashed border-slate-300 text-slate-500 bg-slate-50' : 'border-emerald-200 text-emerald-800 bg-emerald-50/60'}`}>
+                  {m.name}: {quiet ? 'hening' : 'ada audio'}
+                </li>
+              )
+            })}
+          </ul>
+        </Card>
       )}
 
       <p className="text-xs text-slate-400">

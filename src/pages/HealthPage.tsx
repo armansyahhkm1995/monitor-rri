@@ -4,6 +4,8 @@ import { Badge } from '../components/ui/badge'
 import { useApp } from '../context/AppContext'
 import type { Health, PortKind } from '../lib/lawo'
 import { formatClock } from '../lib/utils'
+import type { Perangkat } from '../lib/perangkat'
+import type { PcAlarm } from '../lib/pantauan'
 
 const PORT_BADGE: Record<PortKind, { label: string; variant: 'success' | 'destructive' | 'outline' }> = {
   normal: { label: 'Normal', variant: 'success' },
@@ -72,8 +74,110 @@ const TempChart: React.FC<{ history: Health['history']; limit: number }> = ({ hi
   )
 }
 
+
+const PcAlarmGrid: React.FC<{ alarms: PcAlarm[] }> = ({ alarms }) => (
+  <Card className="p-5">
+    <h2 className="text-sm font-bold text-slate-900 mb-3">Alarm Power Core</h2>
+    <ul className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2">
+      {alarms.map((a) => {
+        const st = a.ok === true ? { label: 'Normal', variant: 'success' as const } : a.ok === false ? { label: 'Gangguan', variant: 'destructive' as const } : { label: 'Tidak pasti', variant: 'warning' as const }
+        return (
+          <li key={a.name} className="rounded-lg border border-slate-200 px-3 py-2">
+            <div className="text-[11px] text-slate-500 truncate">{a.name}</div>
+            <div className="mt-1"><Badge variant={st.variant}>{st.label}</Badge></div>
+          </li>
+        )
+      })}
+    </ul>
+  </Card>
+)
+
+const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
+  <div className="rounded-lg border border-slate-200 px-3 py-2">
+    <div className="text-[11px] text-slate-500">{label}</div>
+    <div className="mt-0.5 text-lg font-bold tabular-nums text-slate-900">{value}</div>
+  </div>
+)
+
+const SimpleTable: React.FC<{ head: string[]; rows: React.ReactNode[][]; empty: string }> = ({ head, rows, empty }) => (
+  <div className="overflow-x-auto">
+    <table className="w-full text-xs">
+      <thead>
+        <tr className="text-left text-slate-400">
+          {head.map((h) => (
+            <th key={h} className="py-2 pr-4 font-medium whitespace-nowrap">{h}</th>
+          ))}
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-slate-100">
+        {rows.length === 0 && (
+          <tr><td colSpan={head.length} className="py-4 text-slate-500">{empty}</td></tr>
+        )}
+        {rows.map((r, i) => (
+          <tr key={i} className="text-slate-700">
+            {r.map((c, j) => (
+              <td key={j} className="py-2 pr-4 whitespace-nowrap">{c}</td>
+            ))}
+          </tr>
+        ))}
+      </tbody>
+    </table>
+  </div>
+)
+
+const PerangkatSections: React.FC<{ p: Perangkat }> = ({ p }) => {
+  const yn = (v: boolean) => (v ? 'Ya' : 'Tidak')
+  return (
+    <>
+      <Card className="p-5">
+        <h2 className="text-sm font-bold text-slate-900 mb-3">Tegangan, suhu, dan kipas</h2>
+        <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-5 gap-2">
+          {p.voltages.map((v) => (
+            <Stat key={v.label} label={v.label} value={`${v.volt.toFixed(2)} V`} />
+          ))}
+          {p.temps.map((t) => (
+            <Stat key={t.label} label={t.label} value={`${t.tempC} °C`} />
+          ))}
+          {p.fans.map((f) => (
+            <Stat key={f.label} label={f.label} value={`${f.rpm} rpm`} />
+          ))}
+        </div>
+        <p className="mt-3 text-xs text-slate-500">Perangkat tidak memberi batas normal untuk nilai ini, jadi tidak ada penilaian otomatis.</p>
+      </Card>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
+        <Card className="p-5">
+          <h2 className="text-sm font-bold text-slate-900 mb-3">Kartu I/O</h2>
+          <SimpleTable
+            head={['Slot', 'Kartu', 'Suhu', 'Firmware']}
+            empty="Belum ada data kartu."
+            rows={p.cards.map((c) => [c.slot, c.name, c.tempC === null ? '–' : `${c.tempC} °C`, c.firmware || '–'])}
+          />
+        </Card>
+        <Card className="p-5">
+          <h2 className="text-sm font-bold text-slate-900 mb-3">Sinkronisasi{p.clock?.rate ? ` · ${p.clock.rate}` : ''}</h2>
+          <SimpleTable
+            head={['Sumber clock', 'Diaktifkan', 'Terdeteksi', 'Dipakai']}
+            empty="Belum ada data clock."
+            rows={(p.clock?.sources ?? []).map((s) => [s.name, yn(s.enabled), yn(s.detected), s.active ? <Badge key="a" variant="success">Dipakai</Badge> : '–'])}
+          />
+        </Card>
+      </div>
+
+      <Card className="p-5">
+        <h2 className="text-sm font-bold text-slate-900 mb-3">Port jaringan</h2>
+        <SimpleTable
+          head={['Port', 'Alamat', 'Sambungan', 'Kecepatan']}
+          empty="Belum ada data port jaringan."
+          rows={p.network.map((n) => [n.port, n.address || '–', n.up ? <Badge key="u" variant="success">Tersambung</Badge> : <Badge key="d" variant="outline">Putus</Badge>, n.speed || '–'])}
+        />
+      </Card>
+    </>
+  )
+}
+
 export const HealthPage: React.FC = () => {
-  const { health, alarms, limits } = useApp()
+  const { health, alarms, limits, pantauan, perangkat } = useApp()
 
   if (health === null)
     return <Card className="p-10 text-center text-sm text-slate-500">Menunggu data perangkat dari PoCo Monitor…</Card>
@@ -95,6 +199,8 @@ export const HealthPage: React.FC = () => {
         </div>
         <Badge variant={overall.variant}>{overall.label}</Badge>
       </div>
+
+      {pantauan && pantauan.alarms.length > 0 && <PcAlarmGrid alarms={pantauan.alarms} />}
 
       {alarms.length > 0 && (
         <div className="space-y-2">
@@ -118,6 +224,12 @@ export const HealthPage: React.FC = () => {
           <FreeBar pct={health.sdFreePct} min={limits.sdMin} />
         </Tile>
       </div>
+
+      {perangkat ? (
+        <PerangkatSections p={perangkat} />
+      ) : (
+        <Card className="p-5 text-xs text-slate-500">Tegangan, suhu, kipas, kartu I/O, dan port jaringan belum tersedia dari sumber data ini.</Card>
+      )}
 
       <Card className="p-5">
         <h2 className="text-sm font-bold text-slate-900 mb-3">Port MADI</h2>

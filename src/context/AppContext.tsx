@@ -11,10 +11,17 @@ import {
   parseStudios,
   type Health,
   type HealthAlarm,
+  type StudioStatus,
   type ViewRoom,
   type StudioFeed,
 } from '../lib/lawo'
 import { dataAt, studioAt, type Recording } from '../lib/replay'
+import { connectionState, type Connection } from '../lib/koneksi'
+import { overallStatus, parsePantauan, pcAlarmAlerts, type Overall, type Pantauan } from '../lib/pantauan'
+import { parsePerangkat, type Perangkat } from '../lib/perangkat'
+import { diffStatuses, type StatusEvent } from '../lib/riwayat'
+import { applyStudio, isDown, parseSkenario, type Skenario } from '../lib/skenario'
+import { pantauanAt, perangkatAt, seedHistory } from '../mock/pantauan'
 import rekaman from '../mock/rekaman.json'
 
 // Kosong = alamat yang sama dengan halaman ini (dilayani aplikasi PoCo Monitor).
@@ -23,12 +30,19 @@ const API = (import.meta.env.VITE_API_BASE as string | undefined) ?? ''
 // Bawaan: mode demo, memutar ulang data contoh tanpa server (dev, build, dan hosting statis).
 // Data langsung dari API PoCo Monitor hanya dengan mode "live": `npm run dev:live` atau `npm run build:live`.
 export const IS_DEMO = import.meta.env.MODE !== 'live'
+export const SKENARIO: Skenario = IS_DEMO ? parseSkenario(typeof location === 'undefined' ? '' : location.search) : 'normal'
 const BEGAN = Date.now()
 
 async function getJson(path: string): Promise<unknown> {
   if (IS_DEMO) {
+    const now = Date.now()
+    if (isDown(SKENARIO, BEGAN, now)) throw new Error('putus')
     const rec = rekaman as unknown as Recording
-    return path === '/api/studio' ? studioAt(rec, BEGAN, Date.now()) : dataAt(rec, BEGAN, Date.now())
+    const studio = () => applyStudio(SKENARIO, studioAt(rec, BEGAN, now), BEGAN, now)
+    if (path === '/api/studio') return studio()
+    if (path === '/api/pantauan') return pantauanAt(studio(), now, SKENARIO)
+    if (path === '/api/perangkat') return perangkatAt(now)
+    return dataAt(rec, BEGAN, now)
   }
   const ctl = new AbortController()
   const timer = setTimeout(() => ctl.abort(), 4000)
@@ -83,11 +97,18 @@ interface AppContextType {
   /** null = belum ada respons pertama */
   feed: StudioFeed | null
   rooms: ViewRoom[]
-  /** false bila aplikasi PoCo Monitor tidak menjawab: semua angka adalah data terakhir */
+  /** false bila data sudah usang (lihat `connection`): semua angka adalah data terakhir */
   appUp: boolean
+  connection: Connection
   lastUpdateMs: number | null
+  nowMs: number
+  /** null = belum ada atau sumber data ini tidak menyediakannya */
+  pantauan: Pantauan | null
+  perangkat: Perangkat | null
   health: Health | null
   alarms: HealthAlarm[]
+  overall: Overall
+  events: StatusEvent[]
   limits: typeof DEFAULT_HEALTH_LIMITS
   toasts: Toast[]
   dismissToast: (id: number) => void
@@ -101,14 +122,25 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
 
   const [feed, setFeed] = useState<StudioFeed | null>(null)
   const [healthJson, setHealthJson] = useState<unknown>(null)
-  const [appUp, setAppUp] = useState(true)
+  const [pantauan, setPantauan] = useState<Pantauan | null>(null)
+  const [perangkat, setPerangkat] = useState<Perangkat | null>(null)
+  const [failing, setFailing] = useState(false)
   const [lastUpdateMs, setLastUpdateMs] = useState<number | null>(null)
+  const [nowMs, setNowMs] = useState(() => Date.now())
   const limits = DEFAULT_HEALTH_LIMITS
   const [toasts, setToasts] = useState<Toast[]>([])
   const activeKeys = useRef<ReadonlySet<string>>(new Set())
   const nextToastId = useRef(1)
   // Studio yang pernah aktif sejak halaman dibuka: syarat untuk status Perlu perhatian
   const [everActive, setEverActive] = useState<ReadonlySet<string>>(new Set())
+  const [events, setEvents] = useState<StatusEvent[]>(() => (IS_DEMO ? seedHistory(Date.now()) : []))
+  const lastStatus = useRef<ReadonlyMap<string, StudioStatus>>(new Map())
+
+  // Jam yang berdetak tiap detik, agar umur data dan status koneksi ikut diperbarui
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 1000)
+    return () => clearInterval(id)
+  }, [])
 
   usePolling(
     '/api/studio',
@@ -120,29 +152,43 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
         const add = f.rooms.filter((r) => r.status === 'aktif' && !prev.has(r.id)).map((r) => r.id)
         return add.length ? new Set([...prev, ...add]) : prev
       })
+      const { events: fresh, next } = diffStatuses(lastStatus.current, f.rooms, Date.now())
+      lastStatus.current = next
+      if (fresh.length) setEvents((cur) => [...cur, ...fresh])
       setLastUpdateMs(Date.now())
-      setAppUp(true)
+      setFailing(false)
     },
-    () => setAppUp(false),
+    () => setFailing(true),
   )
   usePolling('/api/data', 3000, setHealthJson, () => undefined)
+  // Sumber data live (API PoCo Monitor) belum punya dua jalur ini: gagal berarti "tidak tersedia", bukan gangguan
+  usePolling('/api/pantauan', IS_DEMO ? 1000 : 10000, (j) => setPantauan(parsePantauan(j)), () => setPantauan(null))
+  usePolling('/api/perangkat', IS_DEMO ? 3000 : 10000, (j) => setPerangkat(parsePerangkat(j)), () => setPerangkat(null))
+
+  const connection = connectionState({ failing, lastOkMs: lastUpdateMs, startedMs: BEGAN, nowMs })
+  const appUp = connection !== 'usang'
 
   const health = useMemo(() => (healthJson === null ? null : parseHealth(healthJson, limits)), [healthJson, limits])
   const alarms = useMemo(() => (health ? healthAlarms(health, limits) : []), [health, limits])
   const rooms = useMemo(() => withView(feed?.rooms ?? [], everActive, DEFAULT_SILENCE_SECONDS), [feed, everActive])
   const hening = useMemo(() => silenceAlarms(rooms), [rooms])
+  const pcAlerts = useMemo(() => pcAlarmAlerts(pantauan?.alarms ?? []), [pantauan])
+  const overall = useMemo(
+    () => overallStatus({ rooms: feed ? rooms : null, pcAlarms: pantauan?.alarms ?? [], deviceAlarms: alarms, connection }),
+    [feed, rooms, pantauan, alarms, connection],
+  )
 
   // Toast hanya untuk alarm yang baru muncul; alarm yang masih berlangsung tidak diulang
   useEffect(() => {
-    const all = [...hening, ...alarms]
+    const all = [...hening, ...pcAlerts, ...alarms]
     const fresh = newAlarms(activeKeys.current, all)
     activeKeys.current = new Set(all.map((a) => a.key))
     if (fresh.length === 0) return
     const added = fresh.map((a) => ({ id: nextToastId.current++, level: a.level, text: a.text }))
     setToasts((cur) => [...cur, ...added])
-    const timers = added.filter((t) => t.level === 'peringatan').map((t) => setTimeout(() => setToasts((cur) => cur.filter((x) => x.id !== t.id)), 12000))
-    return () => timers.forEach(clearTimeout)
-  }, [hening, alarms])
+    // Pengatur waktu tidak dibatalkan saat efek berjalan ulang: data diperbarui tiap detik dan toast harus tetap hilang sendiri
+    for (const t of added.filter((x) => x.level === 'peringatan')) setTimeout(() => setToasts((cur) => cur.filter((x) => x.id !== t.id)), 12000)
+  }, [hening, pcAlerts, alarms])
   const dismissToast = useCallback((id: number) => setToasts((cur) => cur.filter((t) => t.id !== id)), [])
 
   const setCurrentPage = useCallback((page: AppPage) => setPage(page), [])
@@ -155,9 +201,15 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     feed,
     rooms,
     appUp,
+    connection,
     lastUpdateMs,
+    nowMs,
+    pantauan,
+    perangkat,
     health,
     alarms,
+    overall,
+    events,
     limits,
     toasts,
     dismissToast,

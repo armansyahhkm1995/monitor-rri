@@ -2,9 +2,12 @@ import React from 'react'
 import { StatusBadge, STATUS_META } from './StatusBadge'
 import { LevelMeter } from './LevelMeter'
 import type { ViewRoom } from '../../lib/lawo'
+import type { Meter } from '../../lib/pantauan'
 import { formatDuration } from '../../lib/utils'
 
-export const StudioTile: React.FC<{ room: ViewRoom; stale: boolean; reason: string }> = ({ room, stale, reason }) => {
+const lufs = (m: Meter) => (m.loudness === null ? '–' : `${m.loudness.toFixed(1)} LUFS`)
+
+export const StudioTile: React.FC<{ room: ViewRoom; stale: boolean; reason: string; buses?: Meter[] }> = ({ room, stale, reason, buses = [] }) => {
   const meta = STATUS_META[room.view]
   const unknown = room.view === 'tidak_terhubung'
   const alert = room.view === 'perlu_perhatian'
@@ -42,6 +45,17 @@ export const StudioTile: React.FC<{ room: ViewRoom; stale: boolean; reason: stri
           </>
         )}
       </div>
+
+      {!unknown && buses.length > 0 && (
+        <dl className="border-t border-slate-100 pt-3 space-y-1 text-xs">
+          {buses.map((b) => (
+            <div key={b.name} className="flex items-baseline justify-between gap-3">
+              <dt className="text-slate-500 truncate">{b.name}</dt>
+              <dd className={`tabular-nums font-medium shrink-0 ${stale || b.loudness === null ? 'text-slate-400' : 'text-slate-700'}`}>{lufs(b)}</dd>
+            </div>
+          ))}
+        </dl>
+      )}
     </article>
   )
 }
