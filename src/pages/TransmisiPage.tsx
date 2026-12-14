@@ -29,7 +29,7 @@ export const TransmisiPage: React.FC = () => {
     <div className="space-y-6">
       <div>
         <h1 className="text-xl sm:text-2xl font-bold text-[#1866EF] tracking-tight">Jalur Transmisi</h1>
-        <p className="text-sm text-slate-500 mt-1">Level audio jalur ke pemancar, DAB+, dan satelit, serta rute sumber ke tujuan. Dibaca dari layar VisTool. Hanya untuk dilihat.</p>
+        <p className="text-sm text-slate-500 mt-1">Level audio jalur ke pemancar, DAB+, dan satelit, serta rute sumber ke tujuan. Hanya untuk dilihat.</p>
       </div>
 
       <Card className="p-5">
@@ -60,14 +60,11 @@ export const TransmisiPage: React.FC = () => {
 
         {groups.length === 0 && <Card className="p-6 text-center text-sm text-slate-500">Tidak ada rute yang cocok.</Card>}
 
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 items-stretch">
           {groups.map((g) => (
-            <Card key={g.name} className="p-5">
+            <Card key={g.name} className="p-5 h-full">
               <div className="flex items-start justify-between gap-2">
-                <div>
-                  <h2 className="text-sm font-bold text-slate-900">Router: {g.name}</h2>
-                  <p className="text-xs text-slate-500 mt-0.5">Dibaca dari layar VisTool.</p>
-                </div>
+                <h2 className="text-sm font-bold text-slate-900">Router: {g.name}</h2>
                 {g.unknown > 0 && <Badge variant="warning">{g.unknown} tidak dikenali</Badge>}
               </div>
               <table className="mt-3 w-full text-xs">

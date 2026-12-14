@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState } from 'react'
 import { Card } from '../components/ui/card'
 import { Badge } from '../components/ui/badge'
 import { useApp } from '../context/AppContext'
@@ -34,46 +34,88 @@ const FreeBar: React.FC<{ pct: number | null; min: number }> = ({ pct, min }) =>
 )
 
 const TempChart: React.FC<{ history: Health['history']; limit: number }> = ({ history, limit }) => {
+  const [tip, setTip] = useState<{ k: string; i: number; left: number; top: number } | null>(null)
   const keys = Array.from(new Set(history.flatMap((h) => Object.keys(h.temps))))
   const all = history.flatMap((h) => Object.values(h.temps))
   if (history.length < 2 || all.length === 0)
     return <p className="text-xs text-slate-500">Belum cukup data. Riwayat suhu mulai terekam saat aplikasi PoCo Monitor berjalan.</p>
 
-  const W = 640, H = 180, L = 30, R = 8, T = 10, B = 20
+  const W = 640, H = 170, L = 22, R = 8, T = 8, B = 8
   const lo = Math.floor(Math.min(...all) - 3)
   const hi = Math.ceil(Math.max(...all, limit) + 3)
   const x = (i: number) => L + ((W - L - R) * i) / (history.length - 1)
   const y = (v: number) => H - B - ((H - T - B) * (v - lo)) / (hi - lo)
+  const pointsOf = (k: string) => history.map((h, i) => (h.temps[k] === undefined ? '' : `${x(i)},${y(h.temps[k])}`)).filter(Boolean).join(' ')
+
+  // Titik terdekat di sepanjang sumbu waktu yang punya nilai untuk port ini
+  const onMove = (k: string) => (e: React.MouseEvent<SVGPolylineElement>) => {
+    const box = e.currentTarget.ownerSVGElement!.getBoundingClientRect()
+    const vx = ((e.clientX - box.left) / box.width) * W
+    let i = Math.round(((vx - L) / (W - L - R)) * (history.length - 1))
+    i = Math.min(history.length - 1, Math.max(0, i))
+    while (history[i].temps[k] === undefined && i > 0) i--
+    if (history[i].temps[k] === undefined) return
+    setTip({ k, i, left: e.clientX - box.left, top: e.clientY - box.top })
+  }
+
   return (
-    <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="Grafik suhu modul MADI">
-      {[0, 1, 2, 3, 4].map((i) => {
-        const v = lo + ((hi - lo) * i) / 4
-        return (
-          <g key={i}>
-            <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#E2E8F0" />
-            <text x={4} y={y(v) + 4} fontSize="10" fill="#94A3B8">{v.toFixed(0)}</text>
-          </g>
-        )
-      })}
-      <line x1={L} x2={W - R} y1={y(limit)} y2={y(limit)} stroke="#EF4444" strokeDasharray="5 5" />
-      {keys.map((k, j) => (
-        <polyline
-          key={k}
-          fill="none"
-          stroke={COLORS[j % COLORS.length]}
-          strokeWidth="2"
-          points={history.map((h, i) => (h.temps[k] === undefined ? '' : `${x(i)},${y(h.temps[k])}`)).filter(Boolean).join(' ')}
-        />
-      ))}
-      <text x={L} y={H - 4} fontSize="10" fill="#94A3B8">{formatClock(history[0].tMs)}</text>
-      <text x={W - R} y={H - 4} fontSize="10" fill="#94A3B8" textAnchor="end">{formatClock(history[history.length - 1].tMs)}</text>
-      {keys.map((k, j) => (
-        <text key={k} x={L + j * 70} y={9} fontSize="10" fill={COLORS[j % COLORS.length]}>● Port {k}</text>
-      ))}
-    </svg>
+    <div>
+      <div className="relative">
+        <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto" role="img" aria-label="Grafik suhu modul MADI">
+          {[0, 1, 2, 3, 4].map((i) => {
+            const v = lo + ((hi - lo) * i) / 4
+            return (
+              <g key={i}>
+                <line x1={L} x2={W - R} y1={y(v)} y2={y(v)} stroke="#E2E8F0" />
+                <text x={L - 4} y={y(v) + 3} fontSize="7" fill="#94A3B8" textAnchor="end">{v.toFixed(0)}</text>
+              </g>
+            )
+          })}
+          <line x1={L} x2={W - R} y1={y(limit)} y2={y(limit)} stroke="#EF4444" strokeDasharray="5 5" />
+          {keys.map((k, j) => (
+            <g key={k}>
+              <polyline fill="none" stroke={COLORS[j % COLORS.length]} strokeWidth="2" points={pointsOf(k)} />
+              <polyline
+                fill="none"
+                stroke="transparent"
+                strokeWidth="12"
+                className="cursor-crosshair"
+                points={pointsOf(k)}
+                onMouseMove={onMove(k)}
+                onMouseLeave={() => setTip(null)}
+              />
+            </g>
+          ))}
+          {tip && history[tip.i].temps[tip.k] !== undefined && (
+            <circle cx={x(tip.i)} cy={y(history[tip.i].temps[tip.k])} r="4" fill="#fff" stroke={COLORS[keys.indexOf(tip.k) % COLORS.length]} strokeWidth="2" pointerEvents="none" />
+          )}
+        </svg>
+        {tip && (
+          <div
+            role="tooltip"
+            className="pointer-events-none absolute z-10 -translate-x-1/2 -translate-y-full -mt-3 whitespace-nowrap rounded-md bg-slate-900 px-2.5 py-1.5 text-[11px] leading-tight text-white shadow-lg"
+            style={{ left: tip.left, top: tip.top }}
+          >
+            <div className="font-semibold">Port {tip.k}</div>
+            <div className="tabular-nums">{history[tip.i].temps[tip.k]} °C · {formatClock(history[tip.i].tMs)} WIB</div>
+          </div>
+        )}
+      </div>
+      <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[10px] text-slate-500">
+        {keys.map((k, j) => (
+          <span key={k} className="inline-flex items-center gap-1">
+            <span className="inline-block h-1.5 w-1.5 rounded-full" style={{ background: COLORS[j % COLORS.length] }} aria-hidden />
+            Port {k}
+          </span>
+        ))}
+        <span className="inline-flex items-center gap-1">
+          <span className="inline-block w-3 border-t border-dashed border-rose-500" aria-hidden />
+          Batas {limit} °C
+        </span>
+      </div>
+    </div>
   )
 }
-
 
 const Stat: React.FC<{ label: string; value: string }> = ({ label, value }) => (
   <div className="rounded-lg border border-slate-200 px-3 py-2">
@@ -178,7 +220,7 @@ export const HealthPage: React.FC = () => {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-[#1866EF] tracking-tight">Kesehatan Perangkat</h1>
-          <p className="text-sm text-slate-500 mt-1">{health.title || 'Lawo Power Core'}{health.lastOkMs ? ` · diperbarui ${formatClock(health.lastOkMs)} WIB` : ''}</p>
+          <p className="text-sm text-slate-500 mt-1">{health.title || 'Lawo Power Core'}</p>
         </div>
         <Badge variant={overall.variant}>{overall.label}</Badge>
       </div>
