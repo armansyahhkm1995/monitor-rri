@@ -103,6 +103,18 @@ export function filterRoutes(routes: RouteRow[], query: string): RouteRow[] {
   return [...list.filter((r) => r.source === null), ...list.filter((r) => r.source !== null)]
 }
 
+export const ROUTER_GROUPS = ['Pro 1', 'Pro 2', 'Pro 3', 'Pro 4', OTHER_GROUP] as const
+
+/** Rute per router (Pro 1 sampai Pro 4, lalu Lainnya); kelompok yang tidak dikenal masuk Lainnya, kelompok kosong dibuang. */
+export function groupRoutes(routes: RouteRow[]): { name: string; rows: RouteRow[]; unknown: number }[] {
+  const known = new Set<string>(ROUTER_GROUPS)
+  const nameOf = (r: RouteRow) => (known.has(r.group) ? r.group : OTHER_GROUP)
+  return ROUTER_GROUPS.map((name) => {
+    const rows = filterRoutes(routes.filter((r) => nameOf(r) === name), '')
+    return { name, rows, unknown: rows.filter((r) => r.source === null).length }
+  }).filter((g) => g.rows.length > 0)
+}
+
 // ---------- Ringkasan "apakah siaran aman?" ----------
 
 export type OverallLevel = 'menunggu' | 'usang' | 'masalah' | 'perhatian' | 'siaga' | 'aman'

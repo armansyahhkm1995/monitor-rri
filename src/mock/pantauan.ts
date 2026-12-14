@@ -72,12 +72,14 @@ export function pantauanAt(studio: StudioJson, nowMs: number, skenario: Skenario
     )
   }
   routes.push(
-    { destination: 'DAB+ Pro 3', source: 'Pro 3', studio: null },
+    { destination: 'DAB+ Pro 3', source: 'Pro 3', studio: 'Pro 3' },
     { destination: 'Kanal Jazz', source: 'Studio DAB', studio: null },
     { destination: 'Codec 2', source: 'Pro 1 PGM 1', studio: null },
     { destination: 'Relay A keluar', source: null, studio: null },
     { destination: 'Relay B keluar', source: 'Relay B', studio: null },
     { destination: 'Cadangan', source: 'Pro 3', studio: null },
+    { destination: 'Pemancar utama Pro 3', source: 'Pro 3', studio: 'Pro 3' },
+    { destination: 'Rekaman Pro 3', source: 'Pro 3', studio: 'Pro 3' },
   )
 
   const alarms = applyAlarms(

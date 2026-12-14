@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { Eye, EyeOff, AlertCircle } from 'lucide-react'
 import { useApp } from '../context/AppContext'
 import rriLogo from '../assets/rri-logo.svg'
+import loginHero from '../assets/login-hero.svg'
 
 export const LoginPage: React.FC = () => {
   const { login } = useApp()
@@ -24,17 +25,20 @@ export const LoginPage: React.FC = () => {
 
   return (
     <div className="min-h-screen w-full flex flex-col md:flex-row bg-slate-50 font-sans">
-      <div className="relative w-full md:w-1/2 min-h-[260px] md:min-h-screen bg-[#1866EF] text-white p-8 sm:p-12 md:p-16 flex flex-col justify-end overflow-hidden">
-        <div className="relative z-10 space-y-4 max-w-lg mb-4 sm:mb-8">
-          <h1 className="font-['Oxanium'] font-bold text-3xl sm:text-4xl md:text-[38px] text-white tracking-tight leading-tight">
+      <div className="relative w-full md:w-1/2 min-h-[260px] md:h-screen bg-[#1866EF] text-white px-8 py-10 md:px-16 md:py-16 flex flex-col justify-end overflow-hidden">
+        <div className="hidden md:flex flex-1 min-h-0 items-center justify-center pb-10">
+          <img src={loginHero} alt="" aria-hidden className="max-h-full max-w-full w-full object-contain select-none" />
+        </div>
+        <div className="relative z-10 max-w-lg">
+          <h1 className="font-['Oxanium'] font-bold text-3xl sm:text-4xl md:text-[40px] leading-[1.15] tracking-tight text-white">
             Monitoring Studio
             <br />
             RRI
           </h1>
-          <p className="text-sm font-semibold text-white/90 max-w-sm leading-relaxed">
+          <p className="mt-4 text-sm md:text-base font-normal text-white/80 max-w-md leading-snug">
             Memantau kondisi studio siaran secara real time dalam satu layar.
           </p>
-          <div className="pt-2 text-xs font-normal text-white/70">RRI Monitoring Studio v0.1 (prototype)</div>
+          <div className="mt-6 text-xs md:text-sm font-normal text-white/70">RRI Monitoring Studio v0.1</div>
         </div>
       </div>
 

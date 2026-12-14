@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { pcAlarmAlerts, busesOf, filterRoutes, hasAudio, lineGroup, overallStatus, parsePantauan, splitLines, summarizeRoutes, type Meter } from './pantauan'
+import { pcAlarmAlerts, busesOf, filterRoutes, hasAudio, lineGroup, overallStatus, parsePantauan, splitLines, summarizeRoutes, groupRoutes, type Meter, type RouteRow } from './pantauan'
 import type { ViewRoom } from './lawo'
 
 const meter = (over: Partial<Meter>): Meter => ({ name: 'M', page: 'transmisi', studioId: null, left: -10, right: -10, loudness: -14, ...over })
@@ -145,5 +145,22 @@ describe('pcAlarmAlerts', () => {
   it('hanya alarm yang gagal menjadi peringatan kritis dengan kunci tetap', () => {
     const out = pcAlarmAlerts([{ name: 'PSU 2', ok: false }, { name: 'Suhu', ok: true }, { name: 'Kipas depan', ok: null }])
     expect(out).toEqual([{ key: 'pc-psu-2', level: 'kritis', text: 'Alarm Power Core: PSU 2' }])
+  })
+})
+
+describe('groupRoutes', () => {
+  const r = (destination: string, group: string, source: string | null = 'S'): RouteRow => ({ destination, source, group })
+  it('mengurutkan kelompok Pro 1, 2, 3, 4, Lainnya dan memasukkan kelompok asing ke Lainnya', () => {
+    const g = groupRoutes([r('a', 'Pro 4'), r('b', 'Lainnya'), r('c', 'Pro 1'), r('d', 'Studio X'), r('e', 'Pro 3')])
+    expect(g.map((x) => x.name)).toEqual(['Pro 1', 'Pro 3', 'Pro 4', 'Lainnya'])
+    expect(g[3].rows.map((x) => x.destination)).toEqual(['b', 'd'])
+  })
+  it('menaruh sumber tidak dikenali paling atas di tiap kelompok dan menghitungnya', () => {
+    const g = groupRoutes([r('a', 'Pro 1'), r('b', 'Pro 1', null)])
+    expect(g[0].rows.map((x) => x.destination)).toEqual(['b', 'a'])
+    expect(g[0].unknown).toBe(1)
+  })
+  it('tidak menampilkan kelompok kosong', () => {
+    expect(groupRoutes([])).toEqual([])
   })
 })
