@@ -41,7 +41,7 @@ Empat tab di atas:
 - **Studio**: ringkasan "Siaran aman / Perlu diperhatikan / Ada masalah / Data usang" yang menggabungkan studio, alarm Power Core, dan perangkat; jumlah Aktif, Belum ada suara, Terputus, Tidak terbaca (tiap status punya keterangan singkat); kartu besar tiap studio (urutan paling butuh perhatian dulu) dengan loudness bus PGM 1 dan Aux 3; tombol Layar penuh untuk layar dinding (Esc untuk keluar, menampilkan juga ringkasan jalur transmisi).
 - **Jalur Transmisi**: kartu "PPM TX (17 meter)" berisi meter L/R tiap jalur ke pemancar, DAB+, dan satelit; jalur hening dibuat redup. Di bawahnya rute sumber ke tujuan dibagi per router (Router: Pro 1, Pro 2, Pro 3, Pro 4, Lainnya) dengan pencarian, sumber yang tidak dikenali ditandai, dan ditutup kartu Alarm Power Core. Hanya untuk dilihat, tidak ada tombol yang mengubah rute.
 - **Kesehatan Perangkat**: alarm Power Core di atas, lalu ringkasan, tegangan/suhu/kipas, kartu I/O, sinkronisasi, port jaringan, port MADI, dan grafik suhu.
-- **Riwayat**: perubahan status studio, bisa dicari dan diunduh CSV. Di mode langsung dicatat sejak halaman dibuka.
+- **Riwayat**: perubahan status studio dengan empat status yang sama seperti halaman Studio, bisa dicari dan diunduh CSV. Di mode langsung dicatat sejak halaman dibuka.
 
 Peringatan MADI, suhu, NVRAM dan SD card tampil sebagai toast (batas tetap di kode: 60 °C dan 10%, perlu dikonfirmasi teknisi RRI).
 

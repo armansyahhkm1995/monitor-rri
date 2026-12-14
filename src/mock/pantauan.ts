@@ -2,6 +2,8 @@
 // bukan salinan konfigurasi RRI: nama jalur, rute, dan alamat sengaja dibuat umum.
 import type { StudioJson } from '../lib/replay'
 import { applyAlarms, type Skenario } from '../lib/skenario'
+import type { RoomView } from '../lib/lawo'
+import type { StatusEvent } from '../lib/riwayat'
 
 const STUDIOS = ['Pro 1', 'Pro 2', 'Pro 4']
 const r1 = (x: number) => Math.round(x * 10) / 10
@@ -122,23 +124,25 @@ export function perangkatAt(nowMs: number): unknown {
 }
 
 /** Riwayat contoh: satu malam dengan studio tutup siaran, gangguan baca, lalu siaran pagi. */
-export function seedHistory(nowMs: number): { tMs: number; studio: string; status: 'aktif' | 'tidak_aktif' | 'tidak_diketahui' }[] {
+export function seedHistory(nowMs: number): StatusEvent[] {
   const WIB = 7 * 3600_000
   const today = Math.floor((nowMs + WIB) / 86_400_000) * 86_400_000 - WIB
   const at = (dayOffset: number, h: number, m: number, s = 0) => today + dayOffset * 86_400_000 + ((h * 60 + m) * 60 + s) * 1000
-  const all = (tMs: number, status: 'aktif' | 'tidak_aktif' | 'tidak_diketahui') => STUDIOS.map((studio) => ({ tMs, studio, status }))
+  const all = (tMs: number, status: RoomView) => STUDIOS.map((studio) => ({ tMs, studio, status }))
+  // Satu malam: studio tutup siaran (Terputus), kembali Belum ada suara, dua kali gangguan baca (Tidak terbaca), lalu siaran pagi
   return [
-    { tMs: at(-1, 23, 58, 10), studio: 'Pro 4', status: 'tidak_aktif' as const },
-    { tMs: at(-1, 23, 59, 2), studio: 'Pro 1', status: 'tidak_aktif' as const },
-    { tMs: at(0, 0, 4, 41), studio: 'Pro 2', status: 'tidak_aktif' as const },
-    ...all(at(0, 1, 48, 36), 'tidak_diketahui'),
-    ...all(at(0, 1, 49, 10), 'tidak_aktif'),
-    ...all(at(0, 4, 15, 58), 'tidak_diketahui'),
-    ...all(at(0, 4, 16, 20), 'tidak_aktif'),
+    { tMs: at(-1, 23, 58, 10), studio: 'Pro 4', status: 'perlu_perhatian' as const },
+    { tMs: at(-1, 23, 59, 2), studio: 'Pro 1', status: 'perlu_perhatian' as const },
+    { tMs: at(0, 0, 4, 41), studio: 'Pro 2', status: 'perlu_perhatian' as const },
+    ...all(at(0, 0, 30, 0), 'siaga'),
+    ...all(at(0, 1, 48, 36), 'tidak_terhubung'),
+    ...all(at(0, 1, 49, 10), 'siaga'),
+    ...all(at(0, 4, 15, 58), 'tidak_terhubung'),
+    ...all(at(0, 4, 16, 20), 'siaga'),
     { tMs: at(0, 4, 33, 17), studio: 'Pro 2', status: 'aktif' as const },
     { tMs: at(0, 4, 44, 8), studio: 'Pro 4', status: 'aktif' as const },
     { tMs: at(0, 4, 46, 59), studio: 'Pro 1', status: 'aktif' as const },
-    { tMs: at(0, 6, 8, 5), studio: 'Pro 1', status: 'tidak_aktif' as const },
-    { tMs: at(0, 6, 8, 10), studio: 'Pro 1', status: 'aktif' as const },
+    { tMs: at(0, 6, 8, 15), studio: 'Pro 1', status: 'perlu_perhatian' as const },
+    { tMs: at(0, 6, 8, 40), studio: 'Pro 1', status: 'aktif' as const },
   ].filter((e) => e.tMs <= nowMs)
 }

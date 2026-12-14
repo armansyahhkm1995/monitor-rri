@@ -8,11 +8,9 @@ import { TablePagination } from '../components/common/TablePagination'
 import { useApp } from '../context/AppContext'
 import { IS_DEMO } from '../lib/sumber'
 import { downloadCsv, paginate } from '../lib/csv'
-import { eventsCsv, filterEvents, STATUS_LABEL } from '../lib/riwayat'
-import type { StudioStatus } from '../lib/lawo'
+import { eventsCsv, filterEvents } from '../lib/riwayat'
+import { STATUS_META } from '../components/studio/StatusBadge'
 import { formatDateTime } from '../lib/utils'
-
-const VARIANT: Record<StudioStatus, 'success' | 'outline' | 'warning'> = { aktif: 'success', tidak_aktif: 'outline', tidak_diketahui: 'warning' }
 
 export const RiwayatPage: React.FC = () => {
   const { events } = useApp()
@@ -70,7 +68,12 @@ export const RiwayatPage: React.FC = () => {
                 <tr key={`${e.tMs}-${e.studio}`} className="text-slate-700">
                   <td className="py-2 pr-4 tabular-nums whitespace-nowrap">{formatDateTime(e.tMs)}</td>
                   <td className="py-2 pr-4 font-medium text-slate-900">{e.studio}</td>
-                  <td className="py-2"><Badge variant={VARIANT[e.status]} className="whitespace-nowrap">{STATUS_LABEL[e.status]}</Badge></td>
+                  <td className="py-2">
+                    <Badge variant={STATUS_META[e.status].variant} className="whitespace-nowrap">
+                      {React.createElement(STATUS_META[e.status].icon, { className: 'w-3 h-3' })}
+                      {STATUS_META[e.status].label}
+                    </Badge>
+                  </td>
                 </tr>
               ))}
             </tbody>

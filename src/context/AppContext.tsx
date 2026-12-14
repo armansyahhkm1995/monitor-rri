@@ -10,9 +10,9 @@ import {
   parseStudios,
   type Health,
   type HealthAlarm,
-  type StudioStatus,
   type ViewRoom,
   type StudioFeed,
+  type RoomView,
 } from '../lib/lawo'
 import { connectionState, type Connection } from '../lib/koneksi'
 import { overallStatus, parsePantauan, pcAlarmAlerts, type Overall, type Pantauan } from '../lib/pantauan'
@@ -80,7 +80,8 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
   // Studio yang pernah aktif sejak halaman dibuka: syarat untuk status Perlu perhatian
   const [everActive, setEverActive] = useState<ReadonlySet<string>>(new Set())
   const [events, setEvents] = useState<StatusEvent[]>(() => (IS_DEMO ? seedHistory(Date.now()) : []))
-  const lastStatus = useRef<ReadonlyMap<string, StudioStatus>>(new Map())
+  const everActiveRef = useRef<ReadonlySet<string>>(new Set())
+  const lastView = useRef<ReadonlyMap<string, RoomView>>(new Map())
 
   usePolling(
     fetchJson,
@@ -89,12 +90,14 @@ export const AppProvider: React.FC<{ children: React.ReactNode }> = ({ children 
     (json) => {
       const f = parseStudios(json)
       setFeed(f)
-      setEverActive((prev) => {
-        const add = f.rooms.filter((r) => r.status === 'aktif' && !prev.has(r.id)).map((r) => r.id)
-        return add.length ? new Set([...prev, ...add]) : prev
-      })
-      const { events: fresh, next } = diffStatuses(lastStatus.current, f.rooms, Date.now())
-      lastStatus.current = next
+      const added = f.rooms.filter((r) => r.status === 'aktif' && !everActiveRef.current.has(r.id)).map((r) => r.id)
+      if (added.length) {
+        everActiveRef.current = new Set([...everActiveRef.current, ...added])
+        setEverActive(everActiveRef.current)
+      }
+      // Riwayat mencatat status yang sama dengan yang tampil di halaman Studio (empat tingkat)
+      const { events: fresh, next } = diffStatuses(lastView.current, withView(f.rooms, everActiveRef.current, DEFAULT_SILENCE_SECONDS), Date.now())
+      lastView.current = next
       if (fresh.length) setEvents((cur) => [...cur, ...fresh])
       setLastUpdateMs(Date.now())
       setFailing(false)
