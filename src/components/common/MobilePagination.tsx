@@ -13,6 +13,8 @@ interface MobilePaginationProps {
   pageSizeOptions?: number[]
 }
 
+const RECHECK_DELAY_MS = 300
+
 const pageNumbers = (current: number, total: number): (number | '...')[] => {
   if (total <= 5) return Array.from({ length: total }, (_, i) => i + 1)
   if (current <= 3) return [1, 2, 3, '...', total]
@@ -61,23 +63,23 @@ export const MobilePagination: React.FC<MobilePaginationProps> = ({
     check()
     document.addEventListener('scroll', onScroll, { capture: true, passive: true })
     window.addEventListener('resize', onScroll)
-    const t = window.setTimeout(check, 300)
+    const t = window.setTimeout(check, RECHECK_DELAY_MS)
     const ro = new ResizeObserver(onScroll)
     ro.observe(document.body)
+    // Tinggi bar dipantau di sini (bukan effect terpisah tanpa dependency) agar placeholder tidak membuat halaman melompat
+    const barObserver = new ResizeObserver(() => setBarHeight(barRef.current?.offsetHeight ?? 0))
+    if (barRef.current) barObserver.observe(barRef.current)
     const main = document.querySelector('main')
     if (main) ro.observe(main)
     return () => {
       cancelAnimationFrame(raf)
       window.clearTimeout(t)
       ro.disconnect()
+      barObserver.disconnect()
       document.removeEventListener('scroll', onScroll, { capture: true } as EventListenerOptions)
       window.removeEventListener('resize', onScroll)
     }
   }, [])
-
-  useEffect(() => {
-    if (barRef.current) setBarHeight(barRef.current.offsetHeight)
-  })
 
   const [innerPage, setInnerPage] = useState(1)
   const [innerSize, setInnerSize] = useState(pageSizeOptions[0])
