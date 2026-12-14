@@ -65,3 +65,7 @@ Halaman login bergaya Aintelligence dan Edit Tool, dengan tombol Keluar (ikon di
 ## Belum ada (menunggu data atau keputusan)
 
 Jadwal siaran per studio (supaya hening di luar jam siaran tidak menjadi Perlu perhatian), riwayat jangka panjang dari server (sekarang hanya sejak halaman dibuka di mode langsung), alarm di sisi server (sekarang dihitung di browser), login sungguhan, perbandingan level sepanjang rantai studio ke pemancar, korelasi fase, dan status ON AIR gabungan suara dan rute.
+
+## Kredit gambar
+
+Foto latar halaman login: "People working at a video production control desk" oleh AMONWAT DUMKRUT di Unsplash, dipakai di bawah Unsplash License (`src/assets/login-hero.jpg`).
