@@ -5,8 +5,8 @@ const admin = { role: 'admin' as const, permissions: [] }
 const user = (permissions: string[]) => ({ role: 'user' as const, permissions: sanitizePermissions(permissions) })
 
 describe('daftar izin', () => {
-  it('berisi 15 izin tanpa layar penuh', () => {
-    expect(ALL_PERMISSIONS).toHaveLength(15)
+  it('berisi 16 izin tanpa layar penuh', () => {
+    expect(ALL_PERMISSIONS).toHaveLength(16)
     expect(ALL_PERMISSIONS).not.toContain('studio.layar_penuh')
   })
 })

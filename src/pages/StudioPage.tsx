@@ -11,6 +11,8 @@ import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { countByView, sortByUrgency, type RoomView } from '../lib/lawo'
 import { busesOf, splitLines } from '../lib/pantauan'
+import { streamUrlFor } from '../lib/siaran'
+import { useSiaran } from '../hooks/useSiaran'
 
 const SUMMARY: RoomView[] = ['aktif', 'siaga', 'perlu_perhatian', 'tidak_terhubung']
 
@@ -20,6 +22,8 @@ export const StudioPage: React.FC = () => {
   const showSummary = can('studio.ringkasan')
   const showCards = can('studio.kartu')
   const showLoudness = can('studio.loudness')
+  const canListen = can('studio.dengar')
+  const { playingId, toggle } = useSiaran()
   const counts = countByView(rooms)
   const sorted = useMemo(() => sortByUrgency(rooms), [rooms])
   const stale = !appUp
@@ -103,7 +107,15 @@ export const StudioPage: React.FC = () => {
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
           {sorted.map((r) => (
-            <StudioTile key={r.id} room={r} stale={stale} reason={feed.reason} buses={showLoudness ? busesOf(pantauan?.meters ?? [], r.id) : []} />
+            <StudioTile
+              key={r.id}
+              room={r}
+              stale={stale}
+              reason={feed.reason}
+              buses={showLoudness ? busesOf(pantauan?.meters ?? [], r.id) : []}
+              onListen={canListen && streamUrlFor(r.id) ? () => toggle(r.id) : undefined}
+              isListening={playingId === r.id}
+            />
           ))}
         </div>
       )}

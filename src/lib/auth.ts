@@ -36,7 +36,7 @@ export const DEMO_ACCOUNTS: Account[] = [
     password: 'admin123',
     active: true,
     role: 'user',
-    permissions: ['studio.lihat', 'studio.ringkasan', 'studio.kartu', 'studio.loudness', 'riwayat.lihat'],
+    permissions: ['studio.lihat', 'studio.ringkasan', 'studio.kartu', 'studio.loudness', 'studio.dengar', 'riwayat.lihat'],
   },
 ]
 

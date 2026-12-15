@@ -1,4 +1,5 @@
 import React from 'react'
+import { Mic, Square } from 'lucide-react'
 import { StatusBadge, STATUS_META } from './StatusBadge'
 import { LevelMeter } from './LevelMeter'
 import type { ViewRoom } from '../../lib/lawo'
@@ -7,7 +8,17 @@ import { formatDuration } from '../../lib/utils'
 
 const lufs = (m: Meter) => (m.loudness === null ? '–' : `${m.loudness.toFixed(1)} LUFS`)
 
-export const StudioTile: React.FC<{ room: ViewRoom; stale: boolean; reason: string; buses?: Meter[] }> = ({ room, stale, reason, buses = [] }) => {
+interface StudioTileProps {
+  room: ViewRoom
+  stale: boolean
+  reason: string
+  buses?: Meter[]
+  /** Diisi bila ruangan ini punya siaran dan pengguna berhak mendengarkan. */
+  onListen?: () => void
+  isListening?: boolean
+}
+
+export const StudioTile: React.FC<StudioTileProps> = ({ room, stale, reason, buses = [], onListen, isListening = false }) => {
   const meta = STATUS_META[room.view]
   const unknown = room.view === 'tidak_terhubung'
   const alert = room.view === 'perlu_perhatian'
@@ -45,6 +56,21 @@ export const StudioTile: React.FC<{ room: ViewRoom; stale: boolean; reason: stri
           </>
         )}
       </div>
+
+      {onListen && (
+        <button
+          type="button"
+          onClick={onListen}
+          aria-pressed={isListening}
+          aria-label={isListening ? `Berhenti mendengarkan ${room.name}` : `Dengarkan ${room.name}`}
+          className={`w-full inline-flex items-center justify-center gap-2 rounded-lg border px-3 py-2.5 text-sm font-semibold transition-colors ${
+            isListening ? 'border-blue-600 bg-blue-600 text-white hover:bg-blue-700' : 'border-slate-200 bg-white text-slate-700 hover:bg-slate-50'
+          }`}
+        >
+          {isListening ? <Square className="w-4 h-4" aria-hidden /> : <Mic className="w-4 h-4" aria-hidden />}
+          {isListening ? 'Berhenti' : 'Dengarkan siaran'}
+        </button>
+      )}
 
       {!unknown && buses.length > 0 && (
         <dl className="border-t border-slate-100 pt-3 space-y-1 text-xs">

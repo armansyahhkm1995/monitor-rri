@@ -23,6 +23,7 @@ export const PERMISSION_GROUPS = [
       { id: 'studio.ringkasan', label: 'Ringkasan status', hint: 'Banner "Siaran aman" dan empat hitungan status' },
       { id: 'studio.kartu', label: 'Kartu studio', hint: 'Meter L/R, status, dan durasi tiap studio' },
       { id: 'studio.loudness', label: 'Loudness', hint: 'Angka LUFS bus PGM 1 dan Aux 3' },
+      { id: 'studio.dengar', label: 'Dengarkan siaran', hint: 'Tombol dengarkan siaran langsung pada kartu studio' },
     ],
   },
   {

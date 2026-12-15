@@ -3,7 +3,7 @@ import type { NoticeLevel } from './notice'
 
 export interface ToastSpec {
   id: string
-  modul: 'Notifikasi WhatsApp' | 'Manajemen Pengguna' | 'Riwayat' | 'Sistem'
+  modul: 'Notifikasi WhatsApp' | 'Manajemen Pengguna' | 'Riwayat' | 'Studio' | 'Sistem'
   level: NoticeLevel
   title: string
   message: string
@@ -24,6 +24,7 @@ export const TOAST_CATALOG: ToastSpec[] = [
   { id: 'T-US-04', modul: 'Manajemen Pengguna', level: 'warning', title: 'Akun dinonaktifkan', message: 'Dewi Lestari tidak bisa masuk sampai diaktifkan kembali.', condition: 'Saklar Status Akun dimatikan.' },
   { id: 'T-US-05', modul: 'Manajemen Pengguna', level: 'error', title: 'Tindakan ditolak', message: 'Harus ada minimal satu admin aktif.', condition: 'Menurunkan, menonaktifkan, atau menghapus akun sendiri atau admin aktif terakhir.' },
   { id: 'T-RW-01', modul: 'Riwayat', level: 'success', title: 'Berkas CSV diunduh', message: 'riwayat-status-studio.csv memuat 24 baris.', condition: 'Pengguna dengan izin Unduh CSV menekan tombol saat ada baris yang cocok.' },
+  { id: 'T-ST-01', modul: 'Studio', level: 'error', title: 'Siaran tidak dapat diputar', message: 'Periksa koneksi internet Anda lalu coba lagi.', condition: 'Pemutar gagal membuka aliran siaran, misalnya jaringan terputus atau server siaran tidak menjawab.' },
   { id: 'T-SY-00', modul: 'Sistem', level: 'info', title: 'Koneksi pulih', message: 'Data kembali diperbarui dari aplikasi PoCo Monitor.', condition: 'Status koneksi berubah menjadi tersambung setelah sempat usang. Tidak tampil pada sambungan pertama.' },
   { id: 'T-SY-01', modul: 'Sistem', level: 'error', title: 'Kritis', message: 'Pro 2: terputus, tidak ada suara selama 12 dtk padahal sebelumnya bersuara', condition: 'Alarm kritis baru muncul (studio terputus, alarm Power Core gagal). Tampil di kanan atas, menetap sampai ditutup. Alarm yang masih berlangsung tidak diulang.' },
   { id: 'T-SY-02', modul: 'Sistem', level: 'warning', title: 'Peringatan', message: 'Suhu modul MADI port 1 mendekati batas 60 °C', condition: 'Alarm peringatan baru muncul. Tampil di kanan atas dan menutup sendiri setelah 12 detik.' },
