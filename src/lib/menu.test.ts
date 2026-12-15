@@ -9,7 +9,7 @@ describe('navGroups', () => {
   it('admin: kelompok MONITORING (empat halaman) lalu ADMIN (Pengguna, Notifikasi)', () => {
     expect(navGroups(admin)).toEqual([
       { title: 'MONITORING', pages: ['studio', 'transmisi', 'kesehatan', 'riwayat'] },
-      { title: 'ADMIN', pages: ['pengguna', 'notifikasi'] },
+      { title: 'ADMIN', pages: ['pengguna', 'notifikasi', 'katalog'] },
     ])
   })
   it('pengguna biasa: hanya MONITORING sesuai izin, tanpa kelompok ADMIN', () => {
@@ -22,7 +22,8 @@ describe('navGroups', () => {
 
 describe('PAGE_LABEL', () => {
   it('punya nama untuk setiap halaman', () => {
-    expect(Object.keys(PAGE_LABEL).sort()).toEqual(['kesehatan', 'notifikasi', 'pengguna', 'riwayat', 'studio', 'transmisi'])
+    expect(Object.keys(PAGE_LABEL).sort()).toEqual(['katalog', 'kesehatan', 'notifikasi', 'pengguna', 'riwayat', 'studio', 'transmisi'])
     expect(PAGE_LABEL.notifikasi).toBe('Notifikasi WhatsApp')
+    expect(PAGE_LABEL.katalog).toBe('Katalog Status UI')
   })
 })

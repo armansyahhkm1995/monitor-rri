@@ -1,7 +1,7 @@
 // Izin tampilan per tab dan blok. Admin selalu memegang semua izin; user biasa sesuai centang dari admin.
 import type { AppPage } from '../types'
 
-type ContentPage = Exclude<AppPage, 'pengguna' | 'notifikasi'>
+type ContentPage = Exclude<AppPage, 'pengguna' | 'notifikasi' | 'katalog'>
 
 export interface PermissionDef {
   id: string
@@ -85,11 +85,12 @@ export function hasPermission(who: AccessHolder, p: Permission): boolean {
   return who.permissions.includes(p) && who.permissions.includes(`${pageOf(p)}.lihat`)
 }
 
+const ADMIN_ONLY_PAGES: AppPage[] = ['pengguna', 'notifikasi', 'katalog']
 const CONTENT_PAGES: ContentPage[] = ['studio', 'transmisi', 'kesehatan', 'riwayat']
 
 export function allowedPages(who: AccessHolder): AppPage[] {
   const pages: AppPage[] = CONTENT_PAGES.filter((p) => hasPermission(who, `${p}.lihat`))
-  return who.role === 'admin' ? [...pages, 'pengguna', 'notifikasi'] : pages
+  return who.role === 'admin' ? [...pages, ...ADMIN_ONLY_PAGES] : pages
 }
 
 /** Tab yang diminta bila boleh; kalau tidak, tab pertama yang boleh; null bila tidak ada satu pun. */

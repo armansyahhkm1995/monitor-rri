@@ -1,5 +1,5 @@
 import React, { useEffect } from 'react'
-import { Activity, Bell, ChevronRight, History, LogOut, Radio, Radar, Users2, X } from 'lucide-react'
+import { Activity, Bell, BookOpen, ChevronRight, History, LogOut, Radio, Radar, Users2, X } from 'lucide-react'
 import { useApp } from '../../context/AppContext'
 import { useAuth } from '../../context/AuthContext'
 import { navGroups, PAGE_LABEL } from '../../lib/menu'
@@ -13,6 +13,7 @@ const ICON: Record<AppPage, React.ComponentType<{ className?: string }>> = {
   riwayat: History,
   pengguna: Users2,
   notifikasi: Bell,
+  katalog: BookOpen,
 }
 
 export const Sidebar: React.FC = () => {

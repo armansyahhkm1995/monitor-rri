@@ -9,6 +9,7 @@ export const PAGE_LABEL: Record<AppPage, string> = {
   riwayat: 'Riwayat',
   pengguna: 'Manajemen Pengguna',
   notifikasi: 'Notifikasi WhatsApp',
+  katalog: 'Katalog Status UI',
 }
 
 export interface NavGroup {
@@ -17,7 +18,7 @@ export interface NavGroup {
 }
 
 const MONITORING: AppPage[] = ['studio', 'transmisi', 'kesehatan', 'riwayat']
-const ADMIN: AppPage[] = ['pengguna', 'notifikasi']
+const ADMIN: AppPage[] = ['pengguna', 'notifikasi', 'katalog']
 
 export function navGroups(who: AccessHolder): NavGroup[] {
   const allowed = allowedPages(who)

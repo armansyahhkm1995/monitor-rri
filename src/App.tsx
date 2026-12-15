@@ -1,4 +1,6 @@
 import { AuthProvider, useAuth } from './context/AuthContext'
+import { NoticeProvider } from './context/NoticeContext'
+import { ErrorBoundary } from './components/common/ErrorBoundary'
 import { AppProvider } from './context/AppContext'
 import { AppLayout } from './components/layout/AppLayout'
 import { LoginPage } from './pages/LoginPage'
@@ -16,9 +18,13 @@ function Gate() {
 
 export function App() {
   return (
-    <AuthProvider>
-      <Gate />
-    </AuthProvider>
+    <ErrorBoundary>
+      <NoticeProvider>
+        <AuthProvider>
+          <Gate />
+        </AuthProvider>
+      </NoticeProvider>
+    </ErrorBoundary>
   )
 }
 
