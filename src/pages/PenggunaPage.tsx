@@ -1,11 +1,14 @@
 import React, { useMemo, useState } from 'react'
-import { Edit3, Search, Trash2 } from 'lucide-react'
+import { Edit3, Search, Trash2, UserX } from 'lucide-react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Card } from '../components/ui/card'
 import { Input } from '../components/ui/input'
 import { TablePagination } from '../components/common/TablePagination'
 import { UserFormModal } from '../components/pengguna/UserFormModal'
+import { ConfirmDialog } from '../components/common/ConfirmDialog'
+import { EmptyState } from '../components/common/EmptyState'
+import { useNotice } from '../context/NoticeContext'
 import { useAuth } from '../context/AuthContext'
 import { paginate } from '../lib/csv'
 import type { Account } from '../lib/auth'
@@ -26,7 +29,19 @@ export const PenggunaPage: React.FC = () => {
   /** undefined = modal tertutup, null = akun baru */
   const [editing, setEditing] = useState<Account | null | undefined>(undefined)
   const [toDelete, setToDelete] = useState<Account | null>(null)
-  const [notice, setNotice] = useState<string | null>(null)
+  const notice = useNotice()
+
+  const clearFilters = () => {
+    setQuery('')
+    setRole('')
+    setStatus('')
+    setPage(1)
+  }
+  /** Menampilkan galat bila ditolak, atau notifikasi sukses/peringatan bila berhasil. */
+  const report = (error: string | null, done: { level: 'success' | 'warning'; title: string; message: string }) =>
+    error ? notice.error('Tindakan ditolak', error) : notice.notify(done)
+  const toggleActive = (a: Account) =>
+    report(setUserActive(a.id, !a.active), a.active ? { level: 'warning', title: 'Akun dinonaktifkan', message: `${a.name} tidak bisa masuk sampai diaktifkan kembali.` } : { level: 'success', title: 'Akun diaktifkan', message: `${a.name} bisa masuk kembali.` })
 
   const filtered = useMemo(() => {
     const q = query.trim().toLowerCase()
@@ -47,7 +62,7 @@ export const PenggunaPage: React.FC = () => {
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
           <h1 className="text-xl sm:text-2xl font-bold text-[#1866EF] tracking-tight">Manajemen Pengguna</h1>
-          <p className="text-sm text-slate-500 mt-1">Tambah, ubah, dan nonaktifkan akun, serta atur tab dan blok yang boleh dilihat tiap pengguna.</p>
+          <p className="text-sm text-slate-500 mt-1">Tambah, ubah, dan nonaktifkan akun, serta atur halaman dan blok yang boleh dilihat tiap pengguna.</p>
         </div>
         <Button size="sm" onClick={() => setEditing(null)}>
           Tambah Pengguna Baru
@@ -98,15 +113,9 @@ export const PenggunaPage: React.FC = () => {
           </select>
         </div>
 
-        {notice && (
-          <p role="alert" className="rounded-lg border border-rose-200 bg-rose-50 px-3 py-2 text-xs text-rose-700">
-            {notice}
-          </p>
-        )}
-
         {/* Ponsel: kartu per pengguna, sama seperti Edit Tool */}
         <div className="sm:hidden -mx-5 border-t border-slate-200 divide-y divide-slate-100">
-          {items.length === 0 && <p className="py-10 text-center text-sm text-slate-500">Tidak ada pengguna yang cocok.</p>}
+          {items.length === 0 && <EmptyState compact icon={UserX} title="Tidak ada pengguna yang cocok" description="Ubah kata kunci atau filter peran dan status." action={{ label: 'Hapus filter', onClick: clearFilters }} />}
           {items.map((a) => {
             const isSelf = a.id === account?.id
             return (
@@ -134,7 +143,7 @@ export const PenggunaPage: React.FC = () => {
                     role="switch"
                     aria-checked={a.active}
                     aria-label={`${a.active ? 'Nonaktifkan' : 'Aktifkan'} ${a.name}`}
-                    onClick={() => setNotice(setUserActive(a.id, !a.active))}
+                    onClick={() => toggleActive(a)}
                     className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors ${a.active ? 'bg-[#1866EF]' : 'bg-slate-200'}`}
                   >
                     <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition ${a.active ? 'translate-x-5' : 'translate-x-0'}`} />
@@ -170,7 +179,7 @@ export const PenggunaPage: React.FC = () => {
             <tbody className="divide-y divide-slate-100">
               {items.length === 0 && (
                 <tr>
-                  <td colSpan={5} className="py-4 text-slate-500">Tidak ada pengguna yang cocok.</td>
+                  <td colSpan={5}><EmptyState compact icon={UserX} title="Tidak ada pengguna yang cocok" description="Ubah kata kunci atau filter peran dan status." action={{ label: 'Hapus filter', onClick: clearFilters }} /></td>
                 </tr>
               )}
               {items.map((a) => {
@@ -198,7 +207,7 @@ export const PenggunaPage: React.FC = () => {
                           role="switch"
                           aria-checked={a.active}
                           aria-label={`${a.active ? 'Nonaktifkan' : 'Aktifkan'} ${a.name}`}
-                          onClick={() => setNotice(setUserActive(a.id, !a.active))}
+                          onClick={() => toggleActive(a)}
                           className={`relative inline-flex h-6 w-11 shrink-0 cursor-pointer rounded-full border-2 border-transparent transition-colors focus:outline-none focus:ring-2 focus:ring-[#1866EF] focus:ring-offset-2 ${a.active ? 'bg-[#1866EF]' : 'bg-slate-200'}`}
                         >
                           <span className={`pointer-events-none inline-block h-5 w-5 transform rounded-full bg-white shadow-sm transition ${a.active ? 'translate-x-5' : 'translate-x-0'}`} />
@@ -244,7 +253,7 @@ export const PenggunaPage: React.FC = () => {
             const error = editing ? updateUser(editing.id, input) : addUser(input)
             if (!error) {
               setEditing(undefined)
-              setNotice(null)
+              notice.success(editing ? 'Perubahan disimpan' : 'Pengguna ditambahkan', editing ? `Data dan izin akses ${input.name.trim()} diperbarui.` : `${input.name.trim()} sekarang bisa masuk ke aplikasi.`)
             }
             return error
           }}
@@ -252,29 +261,17 @@ export const PenggunaPage: React.FC = () => {
       )}
 
       {toDelete && (
-        <div role="dialog" aria-modal="true" aria-label="Hapus Pengguna" className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs">
-          <div className="bg-white rounded-xl border border-slate-200 shadow-2xl w-full max-w-sm p-6">
-            <h2 className="text-base font-bold text-slate-900">Hapus pengguna?</h2>
-            <p className="mt-2 text-sm text-slate-600">
-              Akun <span className="font-semibold">{toDelete.name}</span> akan dihapus dan tidak bisa masuk lagi. Tindakan ini tidak bisa dibatalkan.
-            </p>
-            <div className="mt-5 flex justify-end gap-3">
-              <Button variant="outline" size="sm" onClick={() => setToDelete(null)}>
-                Batal
-              </Button>
-              <Button
-                variant="destructive"
-                size="sm"
-                onClick={() => {
-                  setNotice(removeUser(toDelete.id))
-                  setToDelete(null)
-                }}
-              >
-                Hapus
-              </Button>
-            </div>
-          </div>
-        </div>
+        <ConfirmDialog
+          title="Hapus pengguna?"
+          confirmLabel="Hapus"
+          onClose={() => setToDelete(null)}
+          onConfirm={() => {
+            report(removeUser(toDelete.id), { level: 'success', title: 'Pengguna dihapus', message: `${toDelete.name} tidak bisa masuk lagi.` })
+            setToDelete(null)
+          }}
+        >
+          Akun <span className="font-semibold">{toDelete.name}</span> akan dihapus dan tidak bisa masuk lagi. Tindakan ini tidak bisa dibatalkan.
+        </ConfirmDialog>
       )}
     </div>
   )

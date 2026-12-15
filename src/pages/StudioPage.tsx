@@ -1,6 +1,8 @@
 import React, { useEffect, useMemo } from 'react'
 import { Maximize2, Radio, X } from 'lucide-react'
 import { Button } from '../components/ui/button'
+import { EmptyState } from '../components/common/EmptyState'
+import { ErrorState } from '../components/common/ErrorState'
 import { Card } from '../components/ui/card'
 import { StudioTile } from '../components/studio/StudioTile'
 import { StatusSummary } from '../components/common/StatusSummary'
@@ -13,7 +15,7 @@ import { busesOf, splitLines } from '../lib/pantauan'
 const SUMMARY: RoomView[] = ['aktif', 'siaga', 'perlu_perhatian', 'tidak_terhubung']
 
 export const StudioPage: React.FC = () => {
-  const { feed, rooms, appUp, wall, setWall, overall, pantauan } = useApp()
+  const { feed, rooms, appUp, wall, setWall, overall, pantauan, connection } = useApp()
   const { can } = useAuth()
   const showSummary = can('studio.ringkasan')
   const showCards = can('studio.kartu')
@@ -86,17 +88,17 @@ export const StudioPage: React.FC = () => {
         )}
       </div>
 
-      {!showCards ? null : feed === null ? (
+      {!showCards ? null : feed === null && connection === 'usang' ? (
+        <ErrorState code="offline" compact />
+      ) : feed === null ? (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5" aria-busy="true">
           {[0, 1, 2].map((i) => (
             <div key={i} className="h-56 rounded-2xl border border-slate-200 bg-white animate-pulse" />
           ))}
         </div>
       ) : rooms.length === 0 ? (
-        <Card className="p-10 text-center">
-          <Radio className="w-8 h-8 mx-auto text-slate-300" />
-          <p className="mt-3 text-sm font-semibold text-slate-700">Belum ada ruangan yang dibaca</p>
-          <p className="mt-1 text-xs text-slate-500">Aplikasi PoCo Monitor belum mengirim daftar ruangan.</p>
+        <Card>
+          <EmptyState icon={Radio} title="Belum ada ruangan yang dibaca" description="Aplikasi PoCo Monitor belum mengirim daftar ruangan." />
         </Card>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">

@@ -1,10 +1,12 @@
 import React, { useMemo, useState } from 'react'
-import { Download, Search } from 'lucide-react'
+import { Download, History, Search, SearchX } from 'lucide-react'
 import { Badge } from '../components/ui/badge'
 import { Button } from '../components/ui/button'
 import { Card } from '../components/ui/card'
 import { Input } from '../components/ui/input'
 import { TablePagination } from '../components/common/TablePagination'
+import { EmptyState } from '../components/common/EmptyState'
+import { useNotice } from '../context/NoticeContext'
 import { useApp } from '../context/AppContext'
 import { useAuth } from '../context/AuthContext'
 import { IS_DEMO } from '../lib/sumber'
@@ -16,6 +18,7 @@ import { formatDateTime } from '../lib/utils'
 export const RiwayatPage: React.FC = () => {
   const { events } = useApp()
   const { can } = useAuth()
+  const notice = useNotice()
   const [query, setQuery] = useState('')
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(10)
@@ -32,7 +35,10 @@ export const RiwayatPage: React.FC = () => {
           </p>
         </div>
         {can('riwayat.unduh') && (
-        <Button variant="outline" size="sm" disabled={filtered.length === 0} onClick={() => downloadCsv('riwayat-status-studio.csv', eventsCsv(filtered))}>
+        <Button variant="outline" size="sm" disabled={filtered.length === 0} onClick={() => {
+            downloadCsv('riwayat-status-studio.csv', eventsCsv(filtered))
+            notice.success('Berkas CSV diunduh', `riwayat-status-studio.csv memuat ${filtered.length} baris.`)
+          }}>
           <Download className="w-3.5 h-3.5 mr-1.5" /> Unduh CSV
         </Button>
         )}
@@ -65,7 +71,13 @@ export const RiwayatPage: React.FC = () => {
             <tbody className="divide-y divide-slate-100">
               {items.length === 0 && (
                 <tr>
-                  <td colSpan={3} className="py-4 text-slate-500">Belum ada perubahan status yang tercatat.</td>
+                  <td colSpan={3}>
+                    {events.length === 0 ? (
+                      <EmptyState compact icon={History} title="Belum ada perubahan status" description="Perubahan status studio akan tercatat di sini begitu terjadi." />
+                    ) : (
+                      <EmptyState compact icon={SearchX} title="Studio tidak ditemukan" description="Tidak ada baris yang cocok dengan pencarian. Ubah atau kosongkan kolom pencarian." action={{ label: 'Kosongkan pencarian', onClick: () => setQuery('') }} />
+                    )}
+                  </td>
                 </tr>
               )}
               {items.map((e) => (
